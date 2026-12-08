@@ -1,0 +1,32 @@
+# Build output
+bin/
+obj/
+artifacts/
+publish/
+.vs/
+*.user
+*.binlog
+
+# Claude Code personal overrides
+.claude/settings.local.json
+CLAUDE.local.md
+
+# PRIVATE DATA: real ChatGPT exports, local cache, browser profile
+*.zip
+conversations*.json
+shared_conversations*.json
+message_feedback.json
+user.json
+chat.html
+*.csv
+*.db
+*.db-*
+*.sqlite*
+WebView2Profile/
+*.WebView2/
+screenshots/
+*.log
+.env*
+
+# The one synthetic sample that is allowed
+!/samples/conversations.json

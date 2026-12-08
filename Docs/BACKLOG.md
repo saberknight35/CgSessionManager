@@ -1,0 +1,28 @@
+# Backlog
+
+The real build status. Work top to bottom with `/next-task`.
+
+- [ ] **T01 Solution skeleton** (spec 3, 8). `ChatGPTSessionManager.slnx` with Core, Windows and Smoke projects, pinned packages, warnings as errors, VS Code launch/tasks.
+  Done when: the solution builds, an empty window opens and the empty smoke runner exits 0.
+- [ ] **T02 Parser and model** (F01, F05; spec 5; D2, D5). Needs T01. Conversation model, active-branch walk, membership inference, `samples/conversations.json`.
+  Done when: the sample gives 5 total, 1 project, 3 standalone, 1 unknown, 0 archived; sibling branches are excluded; cycles and missing nodes give an unknown date; a custom GPT chat is standalone unless it has a project marker.
+- [ ] **T03 ZIP and split-file import** (F01; spec 5; D5). Needs T02. Numbered JSON files, duplicate resolution, skipped-record count.
+  Done when: duplicates keep the most recent update and ties keep the first; corrupt JSON fails the whole import.
+- [ ] **T04 SQLite cache** (F09; spec 6). Needs T02. Atomic replacement and snapshot time.
+  Done when: the roundtrip matches and a failed import leaves the previous snapshot intact.
+- [ ] **T05 Counts, filters and sorting** (F02, F03, F04; spec 4; D3, D4). Needs T02.
+  Done when: the default order is Old chat, New chat, Unknown date; unknown dates are last in both directions; the cutoff is exclusive in local time; counts ignore filters.
+- [ ] **T06 Deletion review rules** (F10; spec 4; D2, D3, D4). Needs T05. Blocked by Q3.
+  Done when: only inferred-standalone, explicitly non-archived chats with a valid URL and a known date qualify.
+- [ ] **T07 CSV export** (F06). Needs T05. Blocked by Q2.
+  Done when: quotes, commas, newlines and formula-like titles are written safely.
+- [ ] **T08 Manager window** (F02-F06, F10; spec 4). Needs T03, T04, T06, T07. Import, counts, filters, list, preview, selection, read-only review.
+  Done when: test plan manual steps 1-4 pass.
+- [ ] **T09 Viewer** (F07, F08; spec 4, 6). Needs T08. Shared WebView2 profile, tabs, floating window, system browser, Ctrl+W.
+  Done when: test plan manual steps 5-6 pass.
+- [ ] **T10 Real-export check and hardening** (F01; test plan 7-8). Needs T09. Blocked by Q1. The user runs the import; the agent never reads the export.
+  Done when: test plan manual steps 7-8 are done and limitations are written down.
+- [ ] **T11 CI and docs** (spec 8). Needs T01. Blocked by Q4. GitHub Actions Windows build and smoke run; update outdated status text in the README, spec and test plan.
+
+Later: F13 (dockable tabs, MVVM), F14 (packaging, audit log).
+Not planned: F11 and F12, which need an official API that does not exist today.

@@ -1,0 +1,17 @@
+CookieManager
+CoreWebView2Cookie
+GetCookies
+ExecuteScript
+AddScriptToExecuteOnDocumentCreated
+AddHostObjectToScript
+PostWebMessage
+WebMessageReceived
+WebResourceRequested
+WebResourceResponseReceived
+DevToolsProtocol
+AreHostObjectsAllowed *= *true
+IsWebMessageEnabled *= *true
+backend-api
+Playwright
+Selenium
+Puppeteer

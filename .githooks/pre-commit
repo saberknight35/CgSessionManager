@@ -1,0 +1,26 @@
+#!/bin/sh
+# Blocks private data and forbidden APIs from being committed, whoever runs the commit.
+# Enable once per clone: git config core.hooksPath .githooks
+root=$(git rev-parse --show-toplevel) || exit 1
+patterns="$root/.claude/hooks/forbidden-apis.txt"
+[ -s "$patterns" ] || { echo "pre-commit: missing $patterns" >&2; exit 1; }
+
+private='(^|/)(shared_)?conversations[^/]*\.json$|(^|/)(message_feedback|user)\.json$|(^|/)chat\.html$|\.(zip|csv|db|db-[a-z]+|sqlite[^/]*|log)$|(^|/)WebView2Profile/|\.WebView2/|(^|/)screenshots/|(^|/)\.env'
+
+git -c core.quotePath=false diff --cached --name-only --diff-filter=ACMR | {
+  bad=0
+  while IFS= read -r f; do
+    if [ "$f" != "samples/conversations.json" ] && printf '%s\n' "$f" | grep -qEi "$private"; then
+      echo "pre-commit: possible private data: $f" >&2
+      bad=1
+    fi
+    case "$f" in
+      *.cs|*.xaml|*.csproj|*.props|*.targets|*.js)
+        if git show ":$f" | grep -nEi -f "$patterns" >&2; then
+          echo "pre-commit: forbidden API in $f (Docs/SPECIFICATION.md 3, 6, 7)" >&2
+          bad=1
+        fi ;;
+    esac
+  done
+  exit $bad
+}
