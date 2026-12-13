@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SessionManager.Core/SessionManager.Core.csproj" />
+    <Project Path="src/SessionManager.Windows/SessionManager.Windows.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SessionManager.Smoke/SessionManager.Smoke.csproj" />
+  </Folder>
+</Solution>
