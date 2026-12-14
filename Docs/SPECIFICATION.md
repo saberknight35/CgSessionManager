@@ -1,6 +1,6 @@
 # Technical specification
 
-This is the original v0.2 specification. [DECISIONS.md](DECISIONS.md) overrides it where they differ. The statuses in section 2 are from 2026-12-14; [BACKLOG.md](BACKLOG.md) has the current ones. "Built" means that the code is written and the smoke test passes. Most of the windows still need testing by hand.
+This is the original v0.2 specification. [DECISIONS.md](DECISIONS.md) overrides it where they differ. The statuses in section 2 are from 2026-12-14; [BACKLOG.md](BACKLOG.md) has the current ones. "Built" means that the code is written and the smoke test passes. The backlog says what still needs testing by hand.
 
 ## 1. Objective and scope
 Build a personal Windows app with searchable inventory of ChatGPT conversations, prioritizing old standalone chats for manual cleanup. Preserve manager state when viewing a conversation. No account credentials in application code. Browser viewer is live in the sense that it opens the actual site; inventory is an explicitly dated export snapshot, not live account metadata.
@@ -13,9 +13,9 @@ Build a personal Windows app with searchable inventory of ChatGPT conversations,
 | F03 | Filter title, project, archived, last chat before date | Built |
 | F04 | Last user/assistant message ascending by default, descending option | Built; unknown last |
 | F05 | Preview imported active branch; show created and updated separately | Built; plain text only |
-| F06 | Multi-select; export visible selected metadata CSV | Built; not yet tried in Excel |
-| F07 | Dedicated tab, duplicate tab focus, floating window, external browser | Built; manual testing not finished |
-| F08 | User sign-in on official site; shared persistent profile | Built; not yet confirmed that the sign-in survives a restart |
+| F06 | Multi-select; export visible selected metadata CSV | Built |
+| F07 | Dedicated tab, duplicate tab focus, floating window, external browser | Built |
+| F08 | User sign-in on official site; shared persistent profile | Built; the sign-in survives a restart |
 | F09 | SQLite cache, atomic replacement | Built |
 | F10 | Review deletion candidates; no mutation | Built; not to be trusted until some "No project" chats are checked on the site |
 | F11 | Live inventory, project enumeration/verification | Blocked: no documented supported personal-history API identified |
