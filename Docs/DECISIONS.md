@@ -35,10 +35,18 @@ These override `SPECIFICATION.md` where they differ.
 | D28 | A marked chat that comes back with a new import (D9) **can still be a deletion candidate**. Its label is also shown in the deletion review. (User, 2026-12-14.) |
 | D29 | Undoing a mark **removes it completely**, also the label of a chat that came back and was then marked again. (User, 2026-12-14.) |
 
+## Findings from a real export
+The user allowed one run of a tool that prints only field names, kinds of values and counts, on the export of 2026-12-12. This permission does not cover later exports or any other reading.
+
+- `project_id`, `gizmo_id` and `gizmo_type` do not exist. `conversation_template_id` is the only project marker: a `g-p-` ID in about half of the chats, and null in all others.
+- `memory_scope` is `global_enabled` in every chat without a project. Other values occur only in project chats, so they count as a hint of a project.
+- `is_archived` is always present, and false in every chat.
+- In every chat, `conversation_id` and `id` are the same, the link is valid (D19), the active branch is complete and the last message has a date. No top-level field occurs twice in one chat.
+
 ## Open questions
 Ask before starting the task that each one blocks.
 
 | ID | Blocks | Question |
 |---|---|---|
-| Q1 | T10 | How does a real export mark a custom GPT chat **inside a project**? If it carries only the custom GPT's ID, D2 would list a project chat as a deletion candidate. Check on a real export before trusting the review list. |
+| Q1 | T10 | How does a real export mark a custom GPT chat **inside a project**? If it carries only the custom GPT's ID, D2 would list a project chat as a deletion candidate. The real export of 2026-12-12 marks no chat as a custom GPT chat, although the user thinks they have used custom GPTs, so it cannot answer this. A web search on 2026-12-14 found a copy of OpenAI's help page on projects that says custom GPT chats cannot be moved into a project; this was not checked on the site. The user put this question off on 2026-12-14. Until it is answered, a chat whose only marker is a custom GPT's ID in `conversation_template_id` stays **unknown**, which is stricter than D2. |
 | Q4 | T11 | Should `Docs/README.md` move to the repository root? Its links (`docs/...`) assume it is there and are broken now. |

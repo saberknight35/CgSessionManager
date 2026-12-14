@@ -22,7 +22,9 @@ The real build status. Work top to bottom with `/next-task`.
   Done when: test plan manual steps 1-4 and 6 pass.
 - [x] **T12 Local "I deleted this" mark and snapshot age** (D8, D9, D25-D29). (UI untested) Needs T08. Marking hides a chat from the list, can be undone and survives a restart. If a later import still contains the chat, it returns to the list with a label. The header shows how long ago the export was imported, next to "Request export". Keep the marks in their own file: every import replaces the whole `SnapshotStore` file.
   Done when: marking, undo, restart and the labelled return after a new import are covered by smoke assertions, and the import age is shown.
-- [ ] **T10 Real-export check and hardening** (F01; test plan 7-8). Needs T12. Blocked by Q1. The user runs the import; the agent never reads the export. Also check that most chats have a valid link (D19): if `conversation_id` and `id` can differ in a real export, the parser must not pick one silently.
+- [ ] **T10 Real-export check and hardening** (F01; test plan 7-8). Needs T12. The user put Q1 off on 2026-12-14, so it stays a limitation to write down. The user runs the import; the agent never reads the export.
+  Done so far: the user imported a real export (no record was skipped) and the project status was fixed for its format; see "Findings from a real export" in `DECISIONS.md`.
+  Still open: the user checks about 10 "No project" chats on the site before trusting the review list. If a field occurs twice in one chat, the parser uses the last one without a warning. Title search does not match accented letters that are encoded differently, or special spaces.
   Done when: test plan manual steps 7-8 are done and limitations are written down.
 - [ ] **T11 CI and docs** (spec 8). Needs T01. Blocked by Q4. GitHub Actions Windows build and smoke run; update outdated status text in the README, spec and test plan.
 

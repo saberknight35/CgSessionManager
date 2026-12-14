@@ -44,7 +44,23 @@ internal static class ParserChecks
         Is("unrecognized ID", """ "gizmo_id":"abc" """, Membership.Unknown);
         Is("empty ID", """ "gizmo_id":"" """, Membership.Unknown);
         Is("wrong type", """ "project_id":{"id":1},"gizmo_id":null """, Membership.Unknown);
-        Is("only a null template", """ "conversation_template_id":null """, Membership.Unknown);
+        // The two shapes in the real export of 2026-12-12, which has no project_id or gizmo_id.
+        Is("real export, no project", """ "conversation_template_id":null,"memory_scope":"global_enabled" """,
+            Membership.InferredStandalone);
+        Is("real export, project", """ "conversation_template_id":"g-p-abc","memory_scope":"global_enabled" """,
+            Membership.InferredProject, "g-p-abc");
+        Is("only a null template", """ "conversation_template_id":null """, Membership.InferredStandalone);
+        Is("null template with another project field", """ "conversation_template_id":null,"project":"p1" """, Membership.Unknown);
+        Is("null template with project memory", """ "conversation_template_id":null,"memory_scope":"project_enabled" """,
+            Membership.Unknown);
+        Is("null template with unfamiliar memory", """ "conversation_template_id":null,"memory_scope":7 """, Membership.Unknown);
+        Is("null template and null memory", """ "conversation_template_id":null,"memory_scope":null """,
+            Membership.InferredStandalone);
+        Is("only project memory", """ "memory_scope":"project_enabled" """, Membership.Unknown);
+        Is("only general memory", """ "memory_scope":"global_enabled" """, Membership.Unknown);
+        // It may be in a project (Q1).
+        Is("only a custom GPT template", """ "conversation_template_id":"g-abc" """, Membership.Unknown);
+        Is("template of wrong type", """ "conversation_template_id":0 """, Membership.Unknown);
         Is("unfamiliar project field", """ "gizmo_id":null,"project":{"id":"p1"} """, Membership.Unknown);
         Is("null project field", """ "gizmo_id":null,"project":null """, Membership.InferredStandalone);
         Is("custom GPT type", """ "gizmo_id":"g-abc","gizmo_type":"gpt" """, Membership.InferredStandalone);

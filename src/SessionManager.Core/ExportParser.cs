@@ -97,8 +97,10 @@ public static partial class ExportParser
     }
 
     /// <summary>
-    /// Any project marker means project. Standalone needs project_id or gizmo_id to say so: null, or the ID of a
-    /// custom GPT (D2). Everything else, including an unfamiliar hint of a project, stays unknown.
+    /// Any project marker means project. Standalone needs a field to say so: project_id or gizmo_id that is null or the ID of
+    /// a custom GPT (D2), or conversation_template_id that is null. The last one is the only such field in the real export of
+    /// 2026-12-12. If only that field names a custom GPT, the chat stays unknown, because it may still be in a project (Q1).
+    /// Everything else, including an unfamiliar hint of a project, also stays unknown.
     /// </summary>
     private static (Membership Membership, string? ProjectId) InferMembership(JsonElement record)
     {
@@ -112,7 +114,9 @@ public static partial class ExportParser
             return (Membership.InferredProject, projectId);
         }
 
-        var stated = project.ValueKind != JsonValueKind.Undefined || gizmos[0].ValueKind != JsonValueKind.Undefined;
+        var stated = project.ValueKind != JsonValueKind.Undefined
+            || gizmos[0].ValueKind != JsonValueKind.Undefined
+            || gizmos[1].ValueKind == JsonValueKind.Null;
         var clear = IsEmpty(project) && gizmos.All(g => IsEmpty(g) || IsCustomGpt(Id(g))) && !HasOtherProjectHint(record);
         return (clear && stated ? Membership.InferredStandalone : Membership.Unknown, null);
     }
@@ -126,7 +130,11 @@ public static partial class ExportParser
     private static bool HasOtherProjectHint(JsonElement record)
     {
         var type = Get(record, "gizmo_type");
+
+        // In the real export of 2026-12-12, only project chats had another memory scope than this one.
+        var memory = Get(record, "memory_scope");
         return (!IsEmpty(type) && Id(type) != "gpt")
+            || (!IsEmpty(memory) && Id(memory) != "global_enabled")
             || record.EnumerateObject().Any(p =>
                 !IsEmpty(p.Value) && p.Name.Contains("project", StringComparison.OrdinalIgnoreCase));
     }
