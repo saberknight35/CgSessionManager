@@ -1,6 +1,6 @@
 # Test plan
 
-Status: source written; no .NET compiler or Windows GUI runtime available in authoring environment. CI configured but has not run. Smoke runner is a console project with deterministic assertions and nonzero exit on failure.
+The smoke runner is a console project with deterministic assertions and a nonzero exit on failure. GitHub Actions builds the solution and runs it on Windows (`.github/workflows/ci.yml`). The manual steps are only done by hand; `BACKLOG.md` says which tasks still wait for them.
 
 ## Automated
 `dotnet run --project tests/SessionManager.Smoke -- samples/conversations.json`
@@ -15,8 +15,8 @@ To test apart from your own chats and sign-in, start the app with `--data-folder
 2. Import sample and confirm counts 5/1/3/1/0. Expected standalone order: Old chat, New chat, Unknown date. Switch all/project/unknown and newest first. Test exclusive cutoff, search and archived filter.
 3. Single-click preview; select and change filter; verify visible-only actions and hidden selection indicator. Review includes eligible selected rows only. Export metadata and verify CSV quoting.
 4. Restart app and confirm snapshot persisted. Invalid import must not replace valid cache. Test ZIP with multiple numbered files, missing IDs, missing node, cyclic mapping, corrupted JSON, very large real export.
-5. Open account; check official sign-in and MFA, confirm WebView2 compatibility for user's login method. Do not bypass provider blocks. Restart; check persistence manually. Verify official logout and account isolation.
+5. Choose "Open ChatGPT"; check official sign-in and MFA, confirm WebView2 compatibility for user's login method. Do not bypass provider blocks. Restart; check persistence manually. Verify official logout and account isolation.
 6. Use real imported conversation after verifying account ownership. Open tab and floating window, confirm shared profile. Check navigation, attachments, continued conversation, close/reopen, external browser fallback. No account mutation from app controls.
 7. Review standalone and project chats; confirm project excluded and no delete occurs. Verify local snapshot remains unchanged when viewing site. Manually delete only disposable test chat through official UI if desired; refresh via a new export.
-8. Test shutdown during import, rapid close during viewer initialization, multiple windows, network failures, missing WebView2 Runtime, malformed dates. Document observed limitations before production use.
+8. Test shutdown during import, rapid close during viewer initialization, multiple windows, network failures, missing WebView2 Runtime, malformed dates. Document observed limitations in the README before production use. To test without a network or without the WebView2 Runtime, start the app with `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--proxy-server=127.0.0.1:9` or with `WEBVIEW2_BROWSER_EXECUTABLE_FOLDER` set to an empty folder. WebView2 ignores both if the app runs as administrator.
 9. Select a chat and choose "I deleted this"; it leaves the list. Set "Marked as deleted" to "Only marked", restart the app, and undo the mark there. Mark a chat in the deletion review; it leaves the review at once, appears in the list if that shows "Only marked", and nothing changes in the account. Import an export that still contains a marked chat; it comes back with a label in the list and in the review. The age of the last import is shown next to "Request export".

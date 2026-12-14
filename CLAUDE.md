@@ -3,7 +3,7 @@
 Personal Windows desktop app (WPF, .NET 10) to find old ChatGPT conversations from an official data export and review them for **manual** cleanup. It never deletes or changes anything in the account.
 
 ## Where things are written down
-- `Docs/SPECIFICATION.md`: requirements F01-F14. Its "Implemented" statuses describe a lost v0.2 source. **The app is being built from scratch**; real progress is in `Docs/BACKLOG.md`.
+- `Docs/SPECIFICATION.md`: requirements F01-F14, written for a lost v0.2 source. **The app was built from scratch**; real progress is in `Docs/BACKLOG.md`.
 - `Docs/DECISIONS.md`: the user's answers to gaps in the spec, and questions still open. Decisions override the spec.
 - `Docs/TEST_PLAN.md`: smoke assertions and the manual acceptance list.
 
