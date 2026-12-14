@@ -1,0 +1,42 @@
+<UserControl x:Class="SessionManager.Windows.ReviewPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid Margin="8">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="2*" />
+            <RowDefinition x:Name="ExcludedSpace" Height="*" />
+        </Grid.RowDefinitions>
+        <StackPanel>
+            <TextBlock FontSize="18" FontWeight="SemiBold" Text="Deletion candidates" />
+            <TextBlock Margin="0,6,0,0" TextWrapping="Wrap"
+                       Text="This is only a list. The app deletes nothing. To delete a chat, open it and use the menu of the official site." />
+            <TextBlock Margin="0,6,0,0" FontWeight="SemiBold" TextWrapping="Wrap"
+                       Text="Check on the site before you delete: that you are in the right account, that the chat is not in a project, and that it is the right chat. Project status is inferred from the export, and the export may be out of date." />
+            <TextBlock x:Name="CandidatesText" Margin="0,10,0,4" TextWrapping="Wrap" />
+        </StackPanel>
+        <ListView x:Name="Candidates" Grid.Row="1" SelectionMode="Single" AutomationProperties.Name="Deletion candidates"
+                  SelectionChanged="OnSelected" MouseDoubleClick="OnDoubleClick" PreviewKeyDown="OnKeyDown">
+            <ListView.View>
+                <GridView>
+                    <GridViewColumn Width="380" Header="Title" DisplayMemberBinding="{Binding Title}" />
+                    <GridViewColumn Width="120" Header="Last message" DisplayMemberBinding="{Binding LastMessage}" />
+                    <GridViewColumn Width="150" Header="Project status (inferred)" DisplayMemberBinding="{Binding Project}" />
+                    <GridViewColumn Width="80" Header="Messages" DisplayMemberBinding="{Binding Messages}" />
+                </GridView>
+            </ListView.View>
+        </ListView>
+        <DockPanel x:Name="ExcludedPart" Grid.Row="2" Margin="0,12,0,0">
+            <TextBlock x:Name="ExcludedText" DockPanel.Dock="Top" Margin="0,0,0,4" TextWrapping="Wrap" />
+            <ListView x:Name="Excluded" SelectionMode="Single" AutomationProperties.Name="Chats that do not qualify"
+                      SelectionChanged="OnSelected" MouseDoubleClick="OnDoubleClick" PreviewKeyDown="OnKeyDown">
+                <ListView.View>
+                    <GridView>
+                        <GridViewColumn Width="380" Header="Title" DisplayMemberBinding="{Binding Title}" />
+                        <GridViewColumn Width="560" Header="Why it does not qualify" DisplayMemberBinding="{Binding Reasons}" />
+                    </GridView>
+                </ListView.View>
+            </ListView>
+        </DockPanel>
+    </Grid>
+</UserControl>

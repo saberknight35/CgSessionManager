@@ -1,0 +1,14 @@
+<Window x:Class="SessionManager.Windows.ViewerWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:SessionManager.Windows"
+        Title="ChatGPT"
+        Width="1000" Height="760">
+    <Window.InputBindings>
+        <KeyBinding Command="ApplicationCommands.Close" Gesture="Ctrl+W" />
+    </Window.InputBindings>
+    <Window.CommandBindings>
+        <CommandBinding Command="ApplicationCommands.Close" Executed="OnClose" />
+    </Window.CommandBindings>
+    <local:SiteViewer x:Name="Viewer" x:FieldModifier="public" />
+</Window>

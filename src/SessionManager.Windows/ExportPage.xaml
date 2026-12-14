@@ -1,0 +1,29 @@
+<UserControl x:Class="SessionManager.Windows.ExportPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:SessionManager.Windows">
+    <UserControl.Resources>
+        <Style TargetType="TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,0,0,10" />
+        </Style>
+    </UserControl.Resources>
+    <DockPanel>
+        <ScrollViewer DockPanel.Dock="Right" Width="300" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="16">
+                <TextBlock FontSize="18" FontWeight="SemiBold" Text="Request your export" />
+                <TextBlock Text="Do these steps on the ChatGPT site shown here. The app does not click or download anything for you." />
+                <TextBlock Text="1. Sign in to the account you want to clean up." />
+                <TextBlock Text="2. Open the profile menu and select Settings." />
+                <TextBlock Text="3. Select Data controls." />
+                <TextBlock Text="4. Next to Export data, select Export, then Confirm export." />
+                <TextBlock Text="5. Wait for the email or SMS from OpenAI. It can take up to 7 days. Check your spam folder too." />
+                <TextBlock Text="6. Download the ZIP file within 24 hours of that message, while signed in to the same account." />
+                <TextBlock FontWeight="SemiBold" Text="Keep the ZIP file private. It contains all your chats." />
+                <TextBlock Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"
+                           Text="Steps from the OpenAI help page, checked on 2026-12-08. The site may have changed since." />
+            </StackPanel>
+        </ScrollViewer>
+        <local:SiteViewer x:Name="Viewer" x:FieldModifier="public" />
+    </DockPanel>
+</UserControl>

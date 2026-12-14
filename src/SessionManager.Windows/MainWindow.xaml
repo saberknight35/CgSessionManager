@@ -1,6 +1,43 @@
 <Window x:Class="SessionManager.Windows.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:SessionManager.Windows"
         Title="ChatGPT Session Manager (unofficial)"
         Width="1200" Height="800"
-        WindowStartupLocation="CenterScreen" />
+        WindowStartupLocation="CenterScreen">
+    <Window.Resources>
+        <Style TargetType="Button">
+            <Setter Property="Padding" Value="12,5" />
+            <Setter Property="Margin" Value="0,0,8,0" />
+        </Style>
+    </Window.Resources>
+    <Window.InputBindings>
+        <KeyBinding Command="ApplicationCommands.Close" Gesture="Ctrl+W" />
+    </Window.InputBindings>
+    <Window.CommandBindings>
+        <CommandBinding Command="ApplicationCommands.Close" CanExecute="OnCanCloseTab" Executed="OnCloseTab" />
+    </Window.CommandBindings>
+    <DockPanel>
+        <WrapPanel DockPanel.Dock="Top" Margin="8">
+            <Button Content="Open ChatGPT" Click="OnOpenSite"
+                    ToolTip="Open the official site in a new tab. Sign in there." />
+            <Button Content="Request export" Click="OnRequestExport"
+                    ToolTip="Open the official site with the steps for requesting your data." />
+            <Button x:Name="ImportButton" Content="Import export" Click="OnImport"
+                    ToolTip="Read the ZIP file from OpenAI. It replaces the chats of the last import." />
+            <Button x:Name="NewWindowButton" Content="New window" Click="OnNewWindow"
+                    ToolTip="Open the chat you are viewing or have selected in a separate window, or the ChatGPT front page if there is none. It shares the sign-in of the tabs." />
+            <Button x:Name="BrowserButton" Content="Browser" Click="OnBrowser"
+                    ToolTip="Open the chat you are viewing or have selected in your default browser, or the ChatGPT front page if there is none. It uses that browser's own sign-in." />
+            <Button Content="Close active tab" Command="ApplicationCommands.Close" ToolTip="Ctrl+W" />
+        </WrapPanel>
+        <!-- Only the tab headers. The pages live in the grid below, so switching tabs never reloads the site. -->
+        <TabControl x:Name="Tabs" DockPanel.Dock="Top" Padding="0" BorderThickness="0,0,0,1"
+                    SelectionChanged="OnTabChanged">
+            <TabItem x:Name="HomeTab" Header="Chats" />
+        </TabControl>
+        <Grid x:Name="Pages">
+            <local:ChatListPage x:Name="HomePage" />
+        </Grid>
+    </DockPanel>
+</Window>

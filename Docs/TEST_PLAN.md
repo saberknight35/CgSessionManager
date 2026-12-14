@@ -8,6 +8,8 @@ Status: source written; no .NET compiler or Windows GUI runtime available in aut
 - Confirm project/unknown exclusion, ascending active branch timestamp, sibling exclusion, unknown date last, review eligibility and SQLite roundtrip.
 
 ## Manual acceptance (Windows)
+To test apart from your own chats and sign-in, start the app with `--data-folder <full path of a test folder>`.
+
 1. Build solution and open main window; verify no XAML exceptions.
 2. Import sample and confirm counts 5/1/3/1/0. Expected standalone order: Old chat, New chat, Unknown date. Switch all/project/unknown and newest first. Test exclusive cutoff, search and archived filter.
 3. Single-click preview; select and change filter; verify visible-only actions and hidden selection indicator. Review includes eligible selected rows only. Export metadata and verify CSV quoting.

@@ -14,6 +14,21 @@ These override `SPECIFICATION.md` where they differ.
 | D7 | Requesting an export is the first feature built after the skeleton, because OpenAI says an export can take up to 7 days and a settings export link expires after 24 hours (help page checked 2026-12-08). The app only opens the official site and shows the steps; it never clicks or downloads by itself. |
 | D8 | Add an "I deleted this" button for chats the user already deleted on the official site. It changes only local data, never the account. Also show the age of the data, counted from the import time because the export time is not known for certain. |
 | D9 | If a chat marked "I deleted this" is still in a later import, it **comes back in the list with a visible label** saying it was marked as deleted but is still in this export. (Answers Q5.) |
+| D10 | The app starts on a **home page** with "Open ChatGPT" and "Request export" buttons. ChatGPT loads only after a click. The chat list takes over this page later (T08). |
+| D11 | "New window" and "Browser" open **the chat being viewed**. If the current page is not a chat, they open the ChatGPT front page. |
+| D12 | Links from ChatGPT to other websites open in the **default system browser**. Sign-in windows (for example Google) stay inside the app. |
+| D13 | A picture made by ChatGPT **counts as a message**: its date counts for "last chat" and the transcript shows `[Image]`. Other tool events stay excluded. (User, 2026-12-14.) |
+| D14 | An impossible date in the export, such as 1970, is **shown as it is**. Such a chat sorts as the oldest and can be a deletion candidate. Only a missing or unreadable date is unknown. (User, 2026-12-14.) |
+| D15 | If the user picks **one numbered part** of a split export, the other numbered parts in the same folder are read too, and the import result says how many files were read. (User, 2026-12-14.) |
+| D16 | If one export holds the same chat twice and the copies **differ on project or archived status**, that status becomes **unknown**, so the chat can never be a deletion candidate. The content comes from the most recent copy. (User, 2026-12-14.) |
+| D17 | If a numbered part is missing in the middle of an export, the import **goes on with a warning** that the list is incomplete. A missing last part cannot be noticed. (User, 2026-12-14.) |
+| D18 | The archived filter has **three choices**: hide archived (default), show all, only archived. Chats with an unknown archived status appear in the first two, not in "only archived". (User, 2026-12-14; the second sentence follows from D3.) |
+| D19 | A chat whose ID does not have the usual form (a UUID in small letters) has **no valid link**. It stays in the list, but it cannot be a deletion candidate or be opened from the app. (Answers Q3; user, 2026-12-14.) |
+| D20 | The deletion review lists the candidates, and below them **the selected chats that do not qualify, with the reasons**. (User, 2026-12-14.) |
+| D21 | The CSV has one row per visible checked chat, **without messages**. Columns: Title, Last message, Created, Updated, Project status (inferred), Project ID, Archived, Messages, Link, Chat ID. Dates are in Windows local time. (Answers Q2; user, 2026-12-14.) |
+| D22 | The deletion review opens as **a tab in the main window**. Double-clicking a chat there opens it in another tab. (User, 2026-12-14.) |
+| D23 | While the chat list is on screen, "New window" and "Browser" open **the selected chat**, or the ChatGPT front page if none is selected. They are disabled if the selected chat has no valid link. (Extends D11; user, 2026-12-14.) |
+| D24 | Check marks **stay after a new import** for chats that are still in it, because the user has not deleted those yet. (User, 2026-12-14.) |
 
 ## Open questions
 Ask before starting the task that each one blocks.
@@ -21,6 +36,4 @@ Ask before starting the task that each one blocks.
 | ID | Blocks | Question |
 |---|---|---|
 | Q1 | T10 | How does a real export mark a custom GPT chat **inside a project**? If it carries only the custom GPT's ID, D2 would list a project chat as a deletion candidate. Check on a real export before trusting the review list. |
-| Q2 | T07 | Which columns should the CSV contain? The spec only says "metadata". |
-| Q3 | T06 | What makes a chat URL "valid" for deletion review? Spec section 4 requires it but gives no rule for IDs. |
 | Q4 | T11 | Should `Docs/README.md` move to the repository root? Its links (`docs/...`) assume it is there and are broken now. |
