@@ -36,6 +36,19 @@ These override `SPECIFICATION.md` where they differ.
 | D29 | Undoing a mark **removes it completely**, also the label of a chat that came back and was then marked again. (User, 2026-12-14.) |
 | D30 | The README is in the **repository root**, so that GitHub shows it on the front page. (Answers Q4; user, 2026-12-14.) |
 
+## Bulk delete (user, 2026-12-15)
+The full design is in [BULK_DELETE_SPEC.md](BULK_DELETE_SPEC.md), which the user approved on 2026-12-15, including the exception to the hard limits.
+
+| ID | Decision |
+|---|---|
+| D31 | Deleting by hand, one chat at a time, is not acceptable. The app will **delete the chosen candidates automatically, one by one, through the official ChatGPT site**. This lifts the ban on automated deletion and on controlling the site for this feature only. |
+| D32 | The app must **notice when the site has changed** and stop. |
+| D33 | A chat deleted this way **keeps its data in the app and is visibly marked as deleted, in red**. It stays visible in the review and in the main list. This replaces the hiding in D8 and D26 and extends the filter of D27. (Answers Q6.) |
+| D34 | The maximum number of chats per run is **a setting**. (The starting value of 5 is a proposal.) |
+| D35 | If a later import still contains a chat that was deleted on the site, for example because the export was made before the deletion, the chat is **shown in red as deleted**. If the app checked the deletion itself, the chat is never a candidate again. A chat marked by hand keeps the label of D9, now in red, and can still be a candidate (D28), because the app did not check that deletion. |
+| D36 | The app **keeps its copy of a deleted chat after later imports**, also if they no longer contain the chat. (Answers Q8.) |
+| D37 | If the site offers to delete the uploaded files together with a chat, the app **always clears that choice**. Files that were only in the chat may still be lost. (Answers Q7.) |
+
 ## Findings from a real export
 The user allowed one run of a tool that prints only field names, kinds of values and counts, on the export of 2026-12-12. This permission does not cover later exports or any other reading.
 

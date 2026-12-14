@@ -29,6 +29,8 @@
                 <TextBlock x:Name="ImportWarning" FontWeight="SemiBold" Foreground="#A80000" TextWrapping="Wrap" />
                 <TextBlock x:Name="MarksWarning" FontWeight="SemiBold" Foreground="#A80000" TextWrapping="Wrap"
                            Visibility="Collapsed" />
+                <TextBlock x:Name="CopiesWarning" FontWeight="SemiBold" Foreground="#A80000" TextWrapping="Wrap"
+                           Visibility="Collapsed" />
                 <TextBlock x:Name="CountsText" Margin="0,4,0,0" TextWrapping="Wrap" />
                 <WrapPanel Margin="0,8,0,0">
                     <WrapPanel.Resources>
@@ -49,7 +51,7 @@
                     <Label Content="Marked as _deleted" Target="{Binding ElementName=MarkedBox}" />
                     <ComboBox x:Name="MarkedBox" Width="110" Margin="0,0,12,8" DisplayMemberPath="Label"
                               SelectionChanged="OnFilterChanged"
-                              ToolTip="Chats that you marked with &quot;I deleted this&quot;. Choose &quot;Only marked&quot; to see them or to undo a mark." />
+                              ToolTip="Deleted chats stay in the list, in red, and the app keeps its copy of them. Choose &quot;Hide marked&quot; to leave them out." />
                     <Label Content="Last chat _before" Target="{Binding ElementName=BeforeBox}" />
                     <DatePicker x:Name="BeforeBox" Width="130" Margin="0,0,12,8" SelectedDateChanged="OnFilterChanged"
                                 ToolTip="The chosen day itself is not included. Chats with an unknown date stay at the end of the list." />
@@ -69,7 +71,7 @@
                             ToolTip="Also clears the check marks of chats that the filters hide." />
                     <Button x:Name="Review" Content="Review deletion candidates" Click="OnReview"
                             ToolTipService.ShowOnDisabled="True"
-                            ToolTip="List which checked chats qualify. This changes nothing in your account. Chats marked as deleted cannot be reviewed." />
+                            ToolTip="List which checked chats qualify. This changes nothing in your account." />
                     <Button x:Name="SaveCsv" Content="Save as CSV" Click="OnSaveCsv"
                             ToolTip="Save facts about the checked chats, without their messages." />
                 </WrapPanel>
@@ -89,7 +91,7 @@
                             <GridViewColumn Width="32">
                                 <GridViewColumn.CellTemplate>
                                     <DataTemplate>
-                                        <CheckBox IsChecked="{Binding IsChecked}"
+                                        <CheckBox IsChecked="{Binding IsChecked}" IsEnabled="{Binding CanCheck}"
                                                   AutomationProperties.Name="{Binding Title}" />
                                     </DataTemplate>
                                 </GridViewColumn.CellTemplate>
@@ -121,7 +123,7 @@
                                 <Button x:Name="OpenButton" Margin="0,0,8,4" Content="Open" Click="OnOpenChat"
                                         ToolTip="Open this chat on the official site, in a tab." />
                                 <Button x:Name="MarkButton" Margin="0,0,8,4" Content="I deleted this" Click="OnMark"
-                                        ToolTip="Use this after you deleted this chat on the official site. It only hides the chat in this app and changes nothing in your account." />
+                                        ToolTip="Use this after you deleted this chat on the official site. It only marks the chat in this app and changes nothing in your account." />
                                 <Button x:Name="UndoButton" Margin="0,0,8,4" Content="Undo mark" Click="OnUndoMark"
                                         ToolTip="Remove your &quot;I deleted this&quot; mark from this chat. This changes nothing in your account." />
                             </WrapPanel>

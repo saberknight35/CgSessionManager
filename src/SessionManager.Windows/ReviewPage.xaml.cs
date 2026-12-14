@@ -6,8 +6,8 @@ using SessionManager.Core;
 namespace SessionManager.Windows;
 
 /// <summary>
-/// Which of the checked chats qualify as deletion candidates, and why the others do not (D20). Chats that the user marks as
-/// deleted leave this page (D26).
+/// Which of the checked chats qualify as deletion candidates, and why the others do not (D20). Chats that are marked as
+/// deleted stay on this page, in red (D33).
 /// </summary>
 public partial class ReviewPage : UserControl, IChatPage
 {
@@ -36,17 +36,17 @@ public partial class ReviewPage : UserControl, IChatPage
     {
         var review = _list.Review(_chats);
         var zone = TimeZoneInfo.Local;
-        Fill(Candidates, review.Candidates.Select(c => new CandidateRow(c, Labels.Title(c), Mark(c),
+        var listed = review.Candidates.Concat(review.Deleted).ToHashSet();
+        Fill(Candidates, _chats.Where(listed.Contains).Select(c => new CandidateRow(c, Labels.Title(c), Mark(c),
             Labels.Time(c.LastMessage, zone), Labels.Project(c.Membership), Labels.Messages(c))));
         CandidatesText.Text = review.Candidates.Count == 0
             ? "None of the checked chats qualify."
             : $"Chats that qualify: {review.Candidates.Count}. Double-click one to open it on the site.";
-        var marked = _chats.Count - review.Candidates.Count - review.Excluded.Count;
-        if (marked > 0)
+        if (review.Deleted.Count > 0)
         {
             CandidatesText.Text = review.Candidates.Count == 0
-                ? $"No candidates are left. Marked as deleted: {marked}."
-                : $"{CandidatesText.Text} Marked as deleted and no longer listed: {marked}.";
+                ? $"No candidates are left. Deleted: {review.Deleted.Count}."
+                : $"{CandidatesText.Text} Deleted: {review.Deleted.Count}.";
         }
 
         Fill(Excluded, review.Excluded.Select(e => new ExcludedRow(
@@ -55,6 +55,7 @@ public partial class ReviewPage : UserControl, IChatPage
         var hasExcluded = review.Excluded.Count > 0;
         ExcludedPart.Visibility = hasExcluded ? Visibility.Visible : Visibility.Collapsed;
         ExcludedSpace.Height = new GridLength(hasExcluded ? 1 : 0, GridUnitType.Star);
+        UpdateMarkButton();
     }
 
     private string? Mark(Conversation chat) => Labels.Mark(_list.StateOf(chat));
@@ -97,9 +98,11 @@ public partial class ReviewPage : UserControl, IChatPage
             other.SelectedItem = null;
         }
 
-        MarkButton.IsEnabled = SelectedChat is not null;
+        UpdateMarkButton();
         SelectedChatChanged?.Invoke();
     }
+
+    private void UpdateMarkButton() => MarkButton.IsEnabled = SelectedChat is { } chat && _list.CanCheck(chat);
 
     private void OnMark(object sender, RoutedEventArgs e)
     {

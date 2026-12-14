@@ -33,3 +33,6 @@ screenshots/
 
 # The app's own file with the chats marked as deleted
 deleted-marks.json*
+
+# The log of bulk delete, with chat titles
+*.jsonl

@@ -16,7 +16,10 @@ git -c core.quotePath=false diff --cached --name-only --diff-filter=ACMR | {
     fi
     case "$f" in
       *.cs|*.xaml|*.csproj|*.props|*.targets|*.js)
-        if git show ":$f" | grep -nEi -f "$patterns" >&2; then
+        # Bulk delete may control the site from this one file (Docs/BULK_DELETE_SPEC.md section 6).
+        allowed='^$'
+        [ "$f" = "src/SessionManager.Windows/SiteDeleter.cs" ] && allowed='^ExecuteScript$'
+        if git show ":$f" | grep -nEi -e "$(grep -vE "$allowed" "$patterns")" >&2; then
           echo "pre-commit: forbidden API in $f (Docs/SPECIFICATION.md 3, 6, 7)" >&2
           bad=1
         fi ;;

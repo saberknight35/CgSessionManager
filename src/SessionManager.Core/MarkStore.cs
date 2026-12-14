@@ -4,12 +4,13 @@ using System.Text.Json;
 namespace SessionManager.Core;
 
 /// <summary>
-/// Keeps the "I deleted this" marks in their own JSON file, because every import replaces the whole file of the
+/// Keeps the marks of deleted chats in their own JSON file, because every import replaces the whole file of the
 /// <see cref="SnapshotStore"/>. Unlike that file, this one cannot be made again by importing.
 /// </summary>
 public sealed class MarkStore(string path)
 {
-    private const int FormatVersion = 1;
+    // Version 1 had only marks by the user, without the list of checked deletions.
+    private const int FormatVersion = 2;
 
     private static readonly JsonSerializerOptions Json = new()
     {
@@ -36,13 +37,21 @@ public sealed class MarkStore(string path)
         try
         {
             var content = JsonSerializer.Deserialize<Content>(File.ReadAllBytes(path), Json);
-            return content is { Version: FormatVersion }
-                ? new DeletedMarks(content.Marks.ToImmutableDictionary(StringComparer.Ordinal))
-                : throw new JsonException("Unfamiliar format version.");
+            var verified = content is { Version: 1 } ? [] : content?.Verified;
+            if (content is not { Version: 1 or FormatVersion } || verified is null
+                || !verified.All(id => id is not null && content.Marks.ContainsKey(id)))
+            {
+                throw new JsonException("Unfamiliar format.");
+            }
+
+            return new DeletedMarks(content.Marks.ToImmutableDictionary(StringComparer.Ordinal))
+            {
+                Verified = verified.ToImmutableHashSet(StringComparer.Ordinal)
+            };
         }
         catch (JsonException ex)
         {
-            var aside = AsidePath();
+            var aside = AsidePath(path);
             File.Move(path, aside);
             throw new InvalidDataException(
                 "Your \"I deleted this\" marks are damaged or from another version of this app, so the marked chats are back in "
@@ -88,7 +97,7 @@ public sealed class MarkStore(string path)
         {
             using (var file = File.Create(_unfinished))
             {
-                JsonSerializer.Serialize(file, new Content(FormatVersion, marks.Imports.ToDictionary()), Json);
+                JsonSerializer.Serialize(file, new Content(FormatVersion, marks.Imports.ToDictionary(), [.. marks.Verified]), Json);
                 file.Flush(flushToDisk: true);
             }
 
@@ -100,7 +109,8 @@ public sealed class MarkStore(string path)
         }
     }
 
-    private string AsidePath()
+    /// <summary>A free name next to a damaged file.</summary>
+    internal static string AsidePath(string path)
     {
         var aside = path + ".damaged";
         for (var number = 2; File.Exists(aside); number++)
@@ -112,5 +122,7 @@ public sealed class MarkStore(string path)
     }
 
     /// <param name="Marks">The marked chat IDs, each with the time of the import in which it was marked.</param>
-    private sealed record Content(int Version, Dictionary<string, DateTimeOffset> Marks);
+    /// <param name="Verified">The marked chat IDs whose deletion the app checked on the site.</param>
+    private sealed record Content(
+        int Version, Dictionary<string, DateTimeOffset> Marks, IReadOnlyList<string>? Verified = null);
 }

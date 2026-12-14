@@ -23,6 +23,9 @@ public sealed class ChatRow(Conversation chat, ChatList list, TimeZoneInfo zone,
 
     public string Messages { get; } = Labels.Messages(chat);
 
+    /// <summary>A deleted chat cannot be checked.</summary>
+    public bool CanCheck => list.CanCheck(chat);
+
     public bool IsChecked
     {
         get => list.IsChecked(chat);
@@ -38,6 +41,7 @@ public sealed class ChatRow(Conversation chat, ChatList list, TimeZoneInfo zone,
     public void Refresh()
     {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsChecked)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(CanCheck)));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Mark)));
     }
 

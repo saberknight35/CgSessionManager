@@ -17,7 +17,7 @@ public sealed class SnapshotStore(string path)
 {
     private const long FormatVersion = 1;
 
-    private static readonly JsonSerializerOptions Json = new()
+    internal static readonly JsonSerializerOptions Json = new()
     {
         RespectNullableAnnotations = true,
         RespectRequiredConstructorParameters = true,
@@ -152,7 +152,7 @@ public sealed class SnapshotStore(string path)
         File.Delete(_unfinished + "-journal");
     }
 
-    private static SqliteConnection Open(string file, SqliteOpenMode mode)
+    internal static SqliteConnection Open(string file, SqliteOpenMode mode)
     {
         var connection = new SqliteConnection(new SqliteConnectionStringBuilder
         {
@@ -173,7 +173,7 @@ public sealed class SnapshotStore(string path)
         }
     }
 
-    private static SqliteCommand Command(SqliteConnection connection, string sql)
+    internal static SqliteCommand Command(SqliteConnection connection, string sql)
     {
         var command = connection.CreateCommand();
         command.CommandText = sql;

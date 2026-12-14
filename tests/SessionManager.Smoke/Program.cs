@@ -16,4 +16,5 @@ ReviewChecks.Run(args[0]);
 CsvChecks.Run();
 ListChecks.Run(args[0]);
 MarkChecks.Run(args[0]);
+BulkDeleteChecks.Run();
 return Test.Finish();

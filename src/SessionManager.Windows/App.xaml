@@ -4,7 +4,7 @@
              StartupUri="MainWindow.xaml"
              ShutdownMode="OnMainWindowClose">
     <Application.Resources>
-        <!-- A row's title, with a second line if the chat was marked as deleted but is still in the export. -->
+        <!-- A row's title, with a second line in red if the chat is marked as deleted. -->
         <DataTemplate x:Key="TitleWithMark">
             <StackPanel>
                 <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />

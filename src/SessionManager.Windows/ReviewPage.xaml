@@ -11,7 +11,7 @@
         <StackPanel>
             <TextBlock FontSize="18" FontWeight="SemiBold" Text="Deletion candidates" />
             <TextBlock Margin="0,6,0,0" TextWrapping="Wrap"
-                       Text="This is only a list. The app deletes nothing. To delete a chat, open it and use the menu of the official site. Then select it here and choose &quot;I deleted this&quot; to take it off this list." />
+                       Text="This is only a list. The app deletes nothing. To delete a chat, open it and use the menu of the official site. Then select it here and choose &quot;I deleted this&quot; to mark it in red." />
             <TextBlock Margin="0,6,0,0" FontWeight="SemiBold" TextWrapping="Wrap"
                        Text="Check on the site before you delete: that you are in the right account, that the chat is not in a project, and that it is the right chat. Project status is inferred from the export, and the export may be out of date." />
             <TextBlock x:Name="CandidatesText" Margin="0,10,0,4" TextWrapping="Wrap" />
@@ -41,6 +41,6 @@
         </DockPanel>
         <Button x:Name="MarkButton" Grid.Row="3" Margin="0,8,0,0" HorizontalAlignment="Left" IsEnabled="False"
                 Content="I deleted this" Click="OnMark" ToolTipService.ShowOnDisabled="True"
-                ToolTip="Select a chat first. Use this after you deleted that chat on the official site. It only hides the chat in this app and changes nothing in your account. To undo it, choose &quot;Only marked&quot; in the chat list." />
+                ToolTip="Select a chat first. Use this after you deleted that chat on the official site. It only marks the chat in this app and changes nothing in your account. To undo it, select the chat in the chat list." />
     </Grid>
 </UserControl>

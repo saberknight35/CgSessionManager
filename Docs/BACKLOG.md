@@ -26,8 +26,13 @@ The real build status. Work top to bottom with `/next-task`.
   Done so far: the user imported a real export (no record was skipped) and the project status was fixed for its format; see "Findings from a real export" in `DECISIONS.md`. A field that occurs twice in one chat counts as unknown, and a chat whose ID is in doubt is skipped. The title search matches accented letters and spaces however they are encoded. Test plan step 8 passed on 2026-12-14 with synthetic data. The limitations are in the README.
   Still open, only for the user: step 7, which includes checking about 10 "No project" chats on the site. Do not trust the review list before that.
   Done when: test plan manual steps 7-8 are done and limitations are written down.
+- [ ] **T13 Bulk delete from the deletion review** (F12; D31-D37; `BULK_DELETE_SPEC.md`). Needs T08, T12. Approved by the user on 2026-12-15. Built in the parts of section 10:
+  - [x] **T13a** The run with a fake site, the log, the setting, kept copies and the red marks in the list and the review (UI untested by the user). The app cannot delete anything yet: no part of it uses the run.
+  - [ ] **T13b** The check of the page structure, run by the user on disposable chats. Needs the user.
+  - [ ] **T13c** `SiteDeleter`, the check boxes and the setting in the review, the confirmation, the progress bar and the result. At the next start, show the chats that `DeletionLog.Recover` returns. Update the texts that say the app never deletes anything.
+  Done when: the acceptance list in section 10 of that file passes.
 - [x] **T11 CI and docs** (spec 8; D30). Needs T01. GitHub Actions Windows build and smoke run; update outdated status text in the README, spec and test plan.
 
 Later: F13 (dockable tabs, MVVM), F14 (packaging, audit log).
 Wanted but blocked: F11 (live chat list, D6). No official API for personal accounts was found on 2026-12-08.
-Not planned: F12, which also needs an official API.
+Not planned: the archive and move parts of F12. Its delete part is T13.

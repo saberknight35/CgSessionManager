@@ -16,11 +16,13 @@ public sealed record ExcludedChat(Conversation Chat, IReadOnlyList<ExclusionReas
 
 /// <summary>
 /// Splits the selected chats into those the user may review for deletion and the rest with the reasons (D20).
-/// It only makes a list: the user deletes chats on the official site. A chat's project status is inferred, so the user
-/// must still check it there.
+/// It only makes a list. A chat's project status is inferred, so it must still be checked on the site.
 /// </summary>
 public sealed record DeletionReview(IReadOnlyList<Conversation> Candidates, IReadOnlyList<ExcludedChat> Excluded)
 {
+    /// <summary>Selected chats that are marked as deleted by now. They stay visible (D33), but are never candidates.</summary>
+    public IReadOnlyList<Conversation> Deleted { get; init; } = [];
+
     /// <param name="selected">The chats that are both checked and visible, in the order of the list.</param>
     public static DeletionReview Of(IEnumerable<Conversation> selected)
     {

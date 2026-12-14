@@ -27,7 +27,9 @@ dotnet run --project src/SessionManager.Windows -- --data-folder C:\Temp\Session
 2. **Import export** reads the ZIP file from OpenAI. Every import replaces the chat list of the last one.
 3. Filter the list by title, project status, archived status and the date of the last chat. Click a chat to read it. Double-click it to open it on the site, in a tab.
 4. Check the chats that you may want to delete and choose **Review deletion candidates**. The review lists the chats that qualify, and gives the reasons for those that do not.
-5. Delete a chat yourself on the official site. Then choose **I deleted this** to hide it in the app. This mark is only local, and **Undo mark** removes it.
+5. Delete a chat yourself on the official site. Then choose **I deleted this**. The app shows the chat in red as deleted and keeps its copy of it, also after a later import. This mark is only local, and **Undo mark** removes it.
+
+Bulk delete, where the app deletes the chats that you choose on the site, is being built and does not work yet. See [its specification](Docs/BULK_DELETE_SPEC.md).
 
 **Save as CSV** saves facts about the checked chats, without their messages. **New window** opens a chat in a separate window, and **Browser** opens it in your default browser.
 
@@ -52,7 +54,8 @@ Sign in on the official site inside the app. The app never asks for your passwor
 The app sends no usage data. It keeps these files in `%LOCALAPPDATA%\ChatGPTSessionManager`:
 
 - `Database\sessions.db`: the imported chats, including all messages, **without encryption**.
-- `Database\deleted-marks.json`: your "I deleted this" marks.
+- `Database\deleted-marks.json`: the marks of deleted chats.
+- `Database\deleted-chats.db`: copies of chats that are marked as deleted, including all messages, **without encryption**. Later imports do not remove them.
 - `WebView2Profile\`: the browser profile with your sign-in.
 
 Keep this folder and your export private. To remove the data, close the app and delete the folder.

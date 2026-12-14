@@ -6,6 +6,14 @@ internal static class SiteUrlChecks
 {
     public static void Run()
     {
+        void InProject(bool expected, string? page) => Test.Check($"in a project: {page}", expected, SiteUrls.IsInProject(page));
+        InProject(true, "https://chatgpt.com/g/g-p-abc-name/c/11111111-2222-3333-4444-555555555555");
+        InProject(true, "https://chatgpt.com/g/g-p-abc/project");
+        InProject(false, "https://chatgpt.com/g/g-abc/c/11111111-2222-3333-4444-555555555555");
+        InProject(false, "https://chatgpt.com/c/g-p-abc");
+        InProject(false, "https://example.com/g/g-p-abc");
+        InProject(false, null);
+
         const string id = "11111111-2222-3333-4444-555555555555";
         const string chat = $"https://chatgpt.com/c/{id}";
         const string home = "https://chatgpt.com/";

@@ -39,6 +39,11 @@ public static class SiteUrls
         return (parts.Length >= 2 && parts[^2] == "c" ? ForChat(parts[^1]) : null) ?? Home;
     }
 
+    /// <summary>Whether this is a page of a project, such as a chat in it.</summary>
+    public static bool IsInProject(string? page) =>
+        Uri.TryCreate(page, UriKind.Absolute, out var uri) && IsSite(uri)
+        && uri.AbsolutePath.StartsWith("/g/g-p-", StringComparison.OrdinalIgnoreCase);
+
     /// <summary>Whether this is the front page, which the site also shows instead of a chat if nobody is signed in.</summary>
     public static bool IsHome(string? page) =>
         Uri.TryCreate(page, UriKind.Absolute, out var uri) && IsSite(uri) && uri.AbsolutePath == "/";

@@ -24,7 +24,11 @@ public partial class MainWindow : Window
         HomePage.ReviewRequested += ShowReview;
         HomePage.Imported += CloseReview;
         HomePage.Imported += ShowImportAge;
-        HomePage.MarksChanged += () => _review?.Refresh();
+        HomePage.MarksChanged += () =>
+        {
+            _review?.Refresh();
+            UpdateAddressButtons();
+        };
         Loaded += async (_, _) =>
         {
             await HomePage.LoadAsync();
@@ -46,7 +50,7 @@ public partial class MainWindow : Window
         Tabs?.SelectedItem is TabItem tab && _pages.TryGetValue(tab, out var page) ? page : null;
 
     /// <summary>
-    /// The chat being viewed or selected, the front page if there is none, or null if the chat has no valid link (D11, D23).
+    /// The chat being viewed or selected, the front page if there is none, or null if the chat cannot be opened (D11, D23).
     /// </summary>
     private Uri? ActiveAddress
     {
@@ -58,7 +62,7 @@ public partial class MainWindow : Window
             }
 
             var list = ActivePage?.Content as IChatPage ?? HomePage;
-            return list.SelectedChat is { } chat ? SiteUrls.ForChat(chat.Id) : SiteUrls.Home;
+            return list.SelectedChat is { } chat ? HomePage.AddressOf(chat) : SiteUrls.Home;
         }
     }
 
@@ -91,7 +95,7 @@ public partial class MainWindow : Window
     private void OpenChat(Conversation chat)
     {
         // The preview says why nothing opens.
-        if (SiteUrls.ForChat(chat.Id) is not { } address)
+        if (HomePage.AddressOf(chat) is not { } address)
         {
             return;
         }

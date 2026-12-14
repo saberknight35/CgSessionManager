@@ -41,9 +41,13 @@ public static class Labels
         _ => Unknown
     };
 
-    /// <summary>A short label for a marked chat that a later import still contains (D9), or null for any other chat.</summary>
-    public static string? Mark(MarkState state) =>
-        state == MarkState.StillInExport ? "Marked as deleted, still in this export" : null;
+    /// <summary>A short label for a marked chat (D9, D33), or null for any other chat.</summary>
+    public static string? Mark(MarkState state) => state switch
+    {
+        MarkState.Deleted => "Deleted",
+        MarkState.StillInExport => "Marked as deleted, still in this export",
+        _ => null
+    };
 
     /// <summary>How long ago the export was imported, in calendar days (D8).</summary>
     public static string ImportAge(DateTimeOffset importedAt, DateTimeOffset now, TimeZoneInfo zone)

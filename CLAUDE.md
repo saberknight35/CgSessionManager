@@ -1,10 +1,11 @@
 # ChatGPT Session Manager
 
-Personal Windows desktop app (WPF, .NET 10) to find old ChatGPT conversations from an official data export and review them for **manual** cleanup. It never deletes or changes anything in the account.
+Personal Windows desktop app (WPF, .NET 10) to find old ChatGPT conversations from an official data export and review them for cleanup. Today it deletes nothing in the account. Bulk delete of chosen chats is being built (T13).
 
 ## Where things are written down
 - `Docs/SPECIFICATION.md`: requirements F01-F14, written for a lost v0.2 source. **The app was built from scratch**; real progress is in `Docs/BACKLOG.md`.
 - `Docs/DECISIONS.md`: the user's answers to gaps in the spec, and questions still open. Decisions override the spec.
+- `Docs/BULK_DELETE_SPEC.md`: bulk delete, approved by the user on 2026-12-15. It is the only exception to the hard limits below.
 - `Docs/TEST_PLAN.md`: smoke assertions and the manual acceptance list.
 
 ## Working with the user
@@ -14,7 +15,8 @@ Personal Windows desktop app (WPF, .NET 10) to find old ChatGPT conversations fr
 
 ## Hard limits
 - No cookie or token access, script injection, host objects, web-message bridge, traffic interception, browser automation or private ChatGPT endpoints. `.claude/hooks/forbidden-apis.txt` lists the blocked APIs. If a guard blocks you, stop and ask; do not rephrase the code, edit the list or use `--no-verify`.
-- No automated delete, archive or move, even behind a confirmation.
+- **Exception for bulk delete only** (D31): after the user's confirmation, the app may delete the chosen chats one by one by controlling the official site. `ExecuteScript` is allowed only in `src/SessionManager.Windows/SiteDeleter.cs`, and only as `Docs/BULK_DELETE_SPEC.md` describes. Nothing else on the list is allowed there.
+- No other automated delete, and no automated archive or move, even behind a confirmation.
 - Never read `%LOCALAPPDATA%\ChatGPTSessionManager` or a real export. Tests use synthetic data and temp folders only.
 - Project/standalone status is inferred. UI text must say so.
 
