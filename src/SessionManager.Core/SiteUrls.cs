@@ -39,6 +39,9 @@ public static class SiteUrls
         return (parts.Length >= 2 && parts[^2] == "c" ? ForChat(parts[^1]) : null) ?? Home;
     }
 
+    /// <summary>Whether this is any page of ChatGPT itself, and not for example a sign-in page.</summary>
+    public static bool IsOfficialSite(string? page) => Uri.TryCreate(page, UriKind.Absolute, out var uri) && IsSite(uri);
+
     /// <summary>Whether this is a page of a project, such as a chat in it.</summary>
     public static bool IsInProject(string? page) =>
         Uri.TryCreate(page, UriKind.Absolute, out var uri) && IsSite(uri)

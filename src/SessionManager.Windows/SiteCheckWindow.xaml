@@ -1,0 +1,54 @@
+<Window x:Class="SessionManager.Windows.SiteCheckWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:SessionManager.Windows"
+        Title="ChatGPT Session Manager: site check"
+        Width="1400" Height="850"
+        WindowStartupLocation="CenterScreen">
+    <Window.Resources>
+        <Style TargetType="Button">
+            <Setter Property="Padding" Value="10,5" />
+            <Setter Property="Margin" Value="0,0,8,6" />
+        </Style>
+    </Window.Resources>
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="440" />
+        </Grid.ColumnDefinitions>
+        <local:SiteViewer x:Name="Viewer" />
+        <DockPanel Grid.Column="1" Margin="12">
+            <StackPanel DockPanel.Dock="Top">
+                <TextBlock FontSize="18" FontWeight="SemiBold" Text="Site check" />
+                <TextBlock Margin="0,6,0,0" TextWrapping="Wrap"
+                           Text="This lists the buttons, menus and windows of the ChatGPT page on the left. It clicks nothing and deletes nothing. Use it only with test chats." />
+                <TextBlock Margin="0,6,0,8" TextWrapping="Wrap"
+                           Text="For each step: choose &quot;Check in 8 seconds&quot;, get the page ready before the time is over, and leave it like that." />
+                <ListBox x:Name="Steps" Margin="0,0,0,8" AutomationProperties.Name="Steps"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="OnStepChanged">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding Text}" TextWrapping="Wrap" Margin="0,2" />
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <WrapPanel>
+                    <Button x:Name="CheckButton" Content="Check in 8 seconds" IsEnabled="False" Click="OnCheck" />
+                    <Button x:Name="MissingButton" Content="Open a chat that does not exist" IsEnabled="False" Click="OnOpenMissing" />
+                </WrapPanel>
+                <TextBlock x:Name="Status" Margin="0,0,0,6" FontWeight="SemiBold" TextWrapping="Wrap"
+                           Text="Sign in on the left if ChatGPT asks for it." />
+            </StackPanel>
+            <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                <TextBlock Margin="0,0,0,6" TextWrapping="Wrap"
+                           Text="Read the report before you share it. It should have no messages, chat titles or names." />
+                <WrapPanel>
+                    <Button x:Name="CopyButton" Content="Copy report" IsEnabled="False" Click="OnCopy" />
+                    <Button x:Name="ClearButton" Content="Start again" IsEnabled="False" Click="OnClear" />
+                </WrapPanel>
+            </StackPanel>
+            <TextBox x:Name="Report" IsReadOnly="True" TextWrapping="NoWrap" Padding="6" FontFamily="Consolas" FontSize="11"
+                     HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Report" />
+        </DockPanel>
+    </Grid>
+</Window>

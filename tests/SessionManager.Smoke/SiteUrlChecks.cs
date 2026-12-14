@@ -14,6 +14,14 @@ internal static class SiteUrlChecks
         InProject(false, "https://example.com/g/g-p-abc");
         InProject(false, null);
 
+        void Official(bool expected, string? page) => Test.Check($"official site: {page}", expected, SiteUrls.IsOfficialSite(page));
+        Official(true, "https://chatgpt.com/c/11111111-2222-3333-4444-555555555555");
+        Official(false, "https://auth.openai.com/log-in");
+        Official(false, "https://chatgpt.com.example.com/");
+        Official(false, "http://chatgpt.com/");
+        Official(false, "about:blank");
+        Official(false, null);
+
         const string id = "11111111-2222-3333-4444-555555555555";
         const string chat = $"https://chatgpt.com/c/{id}";
         const string home = "https://chatgpt.com/";
