@@ -41,6 +41,24 @@ public static class Labels
         _ => Unknown
     };
 
+    /// <summary>A short label for a marked chat that a later import still contains (D9), or null for any other chat.</summary>
+    public static string? Mark(MarkState state) =>
+        state == MarkState.StillInExport ? "Marked as deleted, still in this export" : null;
+
+    /// <summary>How long ago the export was imported, in calendar days (D8).</summary>
+    public static string ImportAge(DateTimeOffset importedAt, DateTimeOffset now, TimeZoneInfo zone)
+    {
+        var days = (TimeZoneInfo.ConvertTime(now, zone).Date - TimeZoneInfo.ConvertTime(importedAt, zone).Date).Days;
+        return days switch
+        {
+            // The clock of the computer was changed, so there is no age to show.
+            < 0 => $"Last import: {Time(importedAt, zone)}",
+            0 => "Last import: today",
+            1 => "Last import: yesterday",
+            _ => $"Last import: {days} days ago"
+        };
+    }
+
     /// <summary>What was imported, and how much of it was read (D5, D15).</summary>
     public static string ImportResult(Snapshot snapshot, TimeZoneInfo zone)
     {

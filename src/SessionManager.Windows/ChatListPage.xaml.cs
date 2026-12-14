@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -14,11 +15,15 @@ public partial class ChatListPage : UserControl, IChatPage
     private const int LongestPreview = 200_000;
 
     private readonly SnapshotStore _store = new(Path.Combine(AppFolder.Location, "Database", "sessions.db"));
+    private readonly MarkStore _markStore = new(Path.Combine(AppFolder.Location, "Database", "deleted-marks.json"));
+    private readonly SemaphoreSlim _savingMarks = new(1);
     private readonly TimeZoneInfo _zone = TimeZoneInfo.Local;
 
     private ChatList? _list;
     private Dictionary<string, ChatRow> _rows = [];
+    private ObservableCollection<ChatRow> _shownRows = [];
     private Conversation? _previewed;
+    private DeletedMarks _marks = DeletedMarks.None;
 
     public ChatListPage()
     {
@@ -37,7 +42,8 @@ public partial class ChatListPage : UserControl, IChatPage
             new("Only archived", ArchivedFilter.OnlyArchived)
         };
         OrderBox.ItemsSource = new Choice<bool>[] { new("Oldest first", false), new("Newest first", true) };
-        ProjectBox.SelectedIndex = ArchivedBox.SelectedIndex = OrderBox.SelectedIndex = 0;
+        MarkedBox.ItemsSource = new Choice<bool>[] { new("Hide marked", false), new("Only marked", true) };
+        ProjectBox.SelectedIndex = ArchivedBox.SelectedIndex = OrderBox.SelectedIndex = MarkedBox.SelectedIndex = 0;
     }
 
     public event Action? SelectedChatChanged;
@@ -48,7 +54,11 @@ public partial class ChatListPage : UserControl, IChatPage
 
     public event Action<Conversation>? OpenChatRequested;
 
-    public event Action<DeletionReview>? ReviewRequested;
+    /// <summary>The user asks to review these checked chats of this list.</summary>
+    public event Action<ChatList, IReadOnlyList<Conversation>>? ReviewRequested;
+
+    /// <summary>A chat was marked as deleted, or a mark was undone.</summary>
+    public event Action? MarksChanged;
 
     /// <summary>Another export took the place of the old one, so anything made from the old one is out of date.</summary>
     public event Action? Imported;
@@ -58,11 +68,15 @@ public partial class ChatListPage : UserControl, IChatPage
 
     public Conversation? SelectedChat => (Chats.SelectedItem as ChatRow)?.Chat;
 
+    /// <summary>When the chats on this page were imported, or null if there are none.</summary>
+    public DateTimeOffset? ImportedAt { get; private set; }
+
     /// <summary>Shows the chats of the last import, or the first steps if there are none.</summary>
     public async Task LoadAsync()
     {
         SetCanImport(false);
         Busy.Visibility = Visibility.Visible;
+        await LoadMarksAsync();
         try
         {
             if (await Task.Run(_store.Load) is { } snapshot)
@@ -83,6 +97,90 @@ public partial class ChatListPage : UserControl, IChatPage
         }
 
         Welcome.Visibility = Visibility.Visible;
+    }
+
+    private async Task LoadMarksAsync()
+    {
+        try
+        {
+            _marks = await Task.Run(_markStore.Load);
+            return;
+        }
+        catch (InvalidDataException ex)
+        {
+            MarksWarning.Text = ex.Message;
+        }
+        catch (Exception ex)
+        {
+            MarksWarning.Text = "Your \"I deleted this\" marks cannot be opened, so the marked chats are back in the list. "
+                + $"Restart the app to try again. {ex.Message}";
+        }
+
+        MarksWarning.Visibility = Visibility.Visible;
+    }
+
+    /// <summary>Remembers that the user deleted this chat on the official site. Changes nothing in the account (D8).</summary>
+    public Task MarkAsync(Conversation chat)
+    {
+        // Taken now, because an import can finish first. The mark is about the list that the user saw (D9).
+        var list = _list;
+        return list is null ? Task.CompletedTask : ChangeMarksAsync(marks => list.Mark(marks, chat));
+    }
+
+    private async Task ChangeMarksAsync(Func<DeletedMarks, DeletedMarks> change)
+    {
+        // One at a time, so that quick clicks cannot undo each other.
+        await _savingMarks.WaitAsync();
+        try
+        {
+            _marks = await Task.Run(() => _markStore.Update(change));
+        }
+        catch (Exception ex)
+        {
+            Warn($"The mark was not changed, because it could not be saved.\n\n{ex.Message}");
+            return;
+        }
+        finally
+        {
+            _savingMarks.Release();
+        }
+
+        // The marks in the file could be read, so an earlier problem is over.
+        MarksWarning.Visibility = Visibility.Collapsed;
+        ShowMarks();
+    }
+
+    private void ShowMarks()
+    {
+        if (_list is null)
+        {
+            return;
+        }
+
+        _list.SetMarks(_marks);
+
+        // Changes only the rows that differ, because filling the list again would lose the scroll position. Rows can also
+        // be added, for example when a chat is marked in the review while this list shows only marked chats.
+        var shown = _list.Shown.Select(c => c.Id).ToHashSet();
+        foreach (var row in _shownRows.Where(r => !shown.Contains(r.Chat.Id)).ToList())
+        {
+            _shownRows.Remove(row);
+        }
+
+        for (var i = 0; i < _list.Shown.Count; i++)
+        {
+            var row = _rows[_list.Shown[i].Id];
+            if (i == _shownRows.Count || _shownRows[i] != row)
+            {
+                _shownRows.Insert(i, row);
+            }
+        }
+
+        NoChats.Visibility = _shownRows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        ShowCounts();
+        ShowMarkButtons();
+        RefreshChecks();
+        MarksChanged?.Invoke();
     }
 
     public async Task ImportAsync()
@@ -130,7 +228,7 @@ public partial class ChatListPage : UserControl, IChatPage
 
     private void Show(Snapshot snapshot)
     {
-        var list = new ChatList(snapshot.Export.Conversations, _zone);
+        var list = new ChatList(snapshot.Export.Conversations, snapshot.ImportedAt, _zone, _marks);
         if (_list is not null)
         {
             list.KeepChecks(_list);
@@ -143,13 +241,25 @@ public partial class ChatListPage : UserControl, IChatPage
         var warning = Labels.MissingParts(snapshot.Export);
         ImportWarning.Text = warning;
         ImportWarning.Visibility = warning is null ? Visibility.Collapsed : Visibility.Visible;
-        var counts = _list.Counts;
-        CountsText.Text = $"Total: {counts.Total}   Project: {counts.Project}   No project: {counts.Standalone}   "
-            + $"Unknown: {counts.Unknown}   Archived: {counts.Archived}   (project status is inferred from the export)";
+        ImportedAt = snapshot.ImportedAt;
+        ShowCounts();
 
         Welcome.Visibility = Visibility.Collapsed;
         Manager.Visibility = Visibility.Visible;
         ApplyFilter();
+    }
+
+    private void ShowCounts()
+    {
+        if (_list is null)
+        {
+            return;
+        }
+
+        var counts = _list.Counts;
+        CountsText.Text = $"Total: {counts.Total}   Project: {counts.Project}   No project: {counts.Standalone}   "
+            + $"Unknown: {counts.Unknown}   Archived: {counts.Archived}   (project status is inferred from the export)   "
+            + $"Marked as deleted by you: {_list.MarkedCount}";
     }
 
     private void OnFilterChanged(object sender, RoutedEventArgs e) => ApplyFilter();
@@ -169,10 +279,11 @@ public partial class ChatListPage : UserControl, IChatPage
             Archived = ((Choice<ArchivedFilter>)ArchivedBox.SelectedItem).Value,
             LastMessageBefore = BeforeBox.SelectedDate is { } day ? DateOnly.FromDateTime(day) : null,
             NewestFirst = ((Choice<bool>)OrderBox.SelectedItem).Value
-        });
+        }, ((Choice<bool>)MarkedBox.SelectedItem).Value);
 
         var selected = SelectedChat;
-        Chats.ItemsSource = _list.Shown.Select(c => _rows[c.Id]).ToList();
+        _shownRows = new ObservableCollection<ChatRow>(_list.Shown.Select(c => _rows[c.Id]));
+        Chats.ItemsSource = _shownRows;
         Chats.SelectedItem = selected is not null && _rows.TryGetValue(selected.Id, out var row) ? row : null;
         NoChats.Visibility = _list.Shown.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         UpdateActions();
@@ -189,7 +300,7 @@ public partial class ChatListPage : UserControl, IChatPage
         CheckedText.Text = $"{_list.Shown.Count} of {_list.Counts.Total} chats shown. {Labels.Checked(_list)}";
         CheckAll.IsEnabled = _list.Shown.Count > 0;
         ClearChecks.IsEnabled = hasActionable || _list.HiddenChecked > 0;
-        Review.IsEnabled = hasActionable;
+        Review.IsEnabled = hasActionable && !_list.ShowsMarked;
         SaveCsv.IsEnabled = hasActionable;
     }
 
@@ -206,7 +317,21 @@ public partial class ChatListPage : UserControl, IChatPage
             ShowPreview(chat);
         }
 
+        ShowMarkButtons();
         SelectedChatChanged?.Invoke();
+    }
+
+    private void ShowMarkButtons()
+    {
+        if (_list is null || SelectedChat is not { } chat)
+        {
+            return;
+        }
+
+        var state = _list.StateOf(chat);
+        MarkButton.Visibility = state == MarkState.Deleted ? Visibility.Collapsed : Visibility.Visible;
+        UndoButton.Visibility = state == MarkState.None ? Visibility.Collapsed : Visibility.Visible;
+        PreviewMark.Visibility = state == MarkState.StillInExport ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void ShowPreview(Conversation chat)
@@ -284,7 +409,23 @@ public partial class ChatListPage : UserControl, IChatPage
     {
         if (_list is not null)
         {
-            ReviewRequested?.Invoke(DeletionReview.Of(_list.CheckedShown));
+            ReviewRequested?.Invoke(_list, _list.CheckedShown);
+        }
+    }
+
+    private void OnMark(object sender, RoutedEventArgs e)
+    {
+        if (SelectedChat is { } chat)
+        {
+            _ = MarkAsync(chat);
+        }
+    }
+
+    private void OnUndoMark(object sender, RoutedEventArgs e)
+    {
+        if (SelectedChat is { } chat)
+        {
+            _ = ChangeMarksAsync(marks => marks.Without(chat.Id));
         }
     }
 

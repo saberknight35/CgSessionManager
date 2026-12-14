@@ -29,6 +29,11 @@ These override `SPECIFICATION.md` where they differ.
 | D22 | The deletion review opens as **a tab in the main window**. Double-clicking a chat there opens it in another tab. (User, 2026-12-14.) |
 | D23 | While the chat list is on screen, "New window" and "Browser" open **the selected chat**, or the ChatGPT front page if none is selected. They are disabled if the selected chat has no valid link. (Extends D11; user, 2026-12-14.) |
 | D24 | Check marks **stay after a new import** for chats that are still in it, because the user has not deleted those yet. (User, 2026-12-14.) |
+| D25 | "I deleted this" marks **only the one selected chat**, never all checked chats. (User, 2026-12-14.) |
+| D26 | The button is in the **chat list and in the deletion review**. A marked chat disappears from the review at once, so that the review shows what is left to delete. (User, 2026-12-14.) |
+| D27 | A wrong mark is undone through a **filter choice that shows only the marked chats**, with a button there to undo the mark. There is no separate quick undo. (User, 2026-12-14.) |
+| D28 | A marked chat that comes back with a new import (D9) **can still be a deletion candidate**. Its label is also shown in the deletion review. (User, 2026-12-14.) |
+| D29 | Undoing a mark **removes it completely**, also the label of a chat that came back and was then marked again. (User, 2026-12-14.) |
 
 ## Open questions
 Ask before starting the task that each one blocks.

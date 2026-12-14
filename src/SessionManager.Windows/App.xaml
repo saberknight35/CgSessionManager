@@ -2,4 +2,24 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              StartupUri="MainWindow.xaml"
-             ShutdownMode="OnMainWindowClose" />
+             ShutdownMode="OnMainWindowClose">
+    <Application.Resources>
+        <!-- A row's title, with a second line if the chat was marked as deleted but is still in the export. -->
+        <DataTemplate x:Key="TitleWithMark">
+            <StackPanel>
+                <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="{Binding Mark}" Foreground="#A80000" FontWeight="SemiBold" TextTrimming="CharacterEllipsis">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Mark}" Value="{x:Null}">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </StackPanel>
+        </DataTemplate>
+    </Application.Resources>
+</Application>

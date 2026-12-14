@@ -6,6 +6,7 @@ Status: source written; no .NET compiler or Windows GUI runtime available in aut
 `dotnet run --project tests/SessionManager.Smoke -- samples/conversations.json`
 - Five synthetic records: two dated standalone, one undated standalone, one project, one unknown.
 - Confirm project/unknown exclusion, ascending active branch timestamp, sibling exclusion, unknown date last, review eligibility and SQLite roundtrip.
+- Confirm that an "I deleted this" mark hides a chat, can be undone and survives a restart, that the chat comes back with a label after a later import, and the text for the import age.
 
 ## Manual acceptance (Windows)
 To test apart from your own chats and sign-in, start the app with `--data-folder <full path of a test folder>`.
@@ -18,3 +19,4 @@ To test apart from your own chats and sign-in, start the app with `--data-folder
 6. Use real imported conversation after verifying account ownership. Open tab and floating window, confirm shared profile. Check navigation, attachments, continued conversation, close/reopen, external browser fallback. No account mutation from app controls.
 7. Review standalone and project chats; confirm project excluded and no delete occurs. Verify local snapshot remains unchanged when viewing site. Manually delete only disposable test chat through official UI if desired; refresh via a new export.
 8. Test shutdown during import, rapid close during viewer initialization, multiple windows, network failures, missing WebView2 Runtime, malformed dates. Document observed limitations before production use.
+9. Select a chat and choose "I deleted this"; it leaves the list. Set "Marked as deleted" to "Only marked", restart the app, and undo the mark there. Mark a chat in the deletion review; it leaves the review at once, appears in the list if that shows "Only marked", and nothing changes in the account. Import an export that still contains a marked chat; it comes back with a label in the list and in the review. The age of the last import is shown next to "Request export".

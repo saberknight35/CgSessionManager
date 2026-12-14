@@ -15,4 +15,5 @@ FilterChecks.Run(args[0]);
 ReviewChecks.Run(args[0]);
 CsvChecks.Run();
 ListChecks.Run(args[0]);
+MarkChecks.Run(args[0]);
 return Test.Finish();

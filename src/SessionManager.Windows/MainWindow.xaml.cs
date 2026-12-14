@@ -11,6 +11,7 @@ public partial class MainWindow : Window
     private readonly Dictionary<TabItem, TabPage> _pages = [];
     private TabItem? _exportTab;
     private TabItem? _reviewTab;
+    private ReviewPage? _review;
 
     public MainWindow()
     {
@@ -22,7 +23,15 @@ public partial class MainWindow : Window
         HomePage.OpenChatRequested += OpenChat;
         HomePage.ReviewRequested += ShowReview;
         HomePage.Imported += CloseReview;
-        Loaded += (_, _) => _ = HomePage.LoadAsync();
+        HomePage.Imported += ShowImportAge;
+        HomePage.MarksChanged += () => _review?.Refresh();
+        Loaded += async (_, _) =>
+        {
+            await HomePage.LoadAsync();
+            ShowImportAge();
+        };
+        // The app can stay open for days.
+        Activated += (_, _) => ShowImportAge();
         Closed += (_, _) =>
         {
             foreach (var page in _pages.Values)
@@ -110,13 +119,23 @@ public partial class MainWindow : Window
         }
     }
 
-    private void ShowReview(DeletionReview review)
+    private void ShowImportAge()
+    {
+        if (HomePage.ImportedAt is { } importedAt)
+        {
+            ImportAge.Text = Labels.ImportAge(importedAt, DateTimeOffset.Now, TimeZoneInfo.Local);
+            ImportAge.Visibility = Visibility.Visible;
+        }
+    }
+
+    private void ShowReview(ChatList list, IReadOnlyList<Conversation> chats)
     {
         CloseReview();
-        var page = new ReviewPage(review);
-        page.SelectedChatChanged += UpdateAddressButtons;
-        page.OpenChatRequested += OpenChat;
-        _reviewTab = AddTab("Deletion review", new TabPage(page, null, null));
+        _review = new ReviewPage(list, chats);
+        _review.SelectedChatChanged += UpdateAddressButtons;
+        _review.OpenChatRequested += OpenChat;
+        _review.MarkRequested += chat => _ = HomePage.MarkAsync(chat);
+        _reviewTab = AddTab("Deletion review", new TabPage(_review, null, null));
     }
 
     private void CloseReview()
@@ -220,6 +239,7 @@ public partial class MainWindow : Window
         else if (tab == _reviewTab)
         {
             _reviewTab = null;
+            _review = null;
         }
 
         Tabs.Items.Remove(tab);

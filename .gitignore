@@ -30,3 +30,6 @@ screenshots/
 
 # The one synthetic sample that is allowed
 !/samples/conversations.json
+
+# The app's own file with the chats marked as deleted
+deleted-marks.json*

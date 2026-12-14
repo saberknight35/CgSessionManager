@@ -27,6 +27,8 @@
                            Text="Importing... A large export can take a while. You can still use the old list." />
                 <TextBlock x:Name="ImportResult" TextWrapping="Wrap" />
                 <TextBlock x:Name="ImportWarning" FontWeight="SemiBold" Foreground="#A80000" TextWrapping="Wrap" />
+                <TextBlock x:Name="MarksWarning" FontWeight="SemiBold" Foreground="#A80000" TextWrapping="Wrap"
+                           Visibility="Collapsed" />
                 <TextBlock x:Name="CountsText" Margin="0,4,0,0" TextWrapping="Wrap" />
                 <WrapPanel Margin="0,8,0,0">
                     <WrapPanel.Resources>
@@ -44,12 +46,18 @@
                     <Label Content="_Archived" Target="{Binding ElementName=ArchivedBox}" />
                     <ComboBox x:Name="ArchivedBox" Width="120" Margin="0,0,12,8" DisplayMemberPath="Label"
                               SelectionChanged="OnFilterChanged" />
+                    <Label Content="Marked as _deleted" Target="{Binding ElementName=MarkedBox}" />
+                    <ComboBox x:Name="MarkedBox" Width="110" Margin="0,0,12,8" DisplayMemberPath="Label"
+                              SelectionChanged="OnFilterChanged"
+                              ToolTip="Chats that you marked with &quot;I deleted this&quot;. Choose &quot;Only marked&quot; to see them or to undo a mark." />
                     <Label Content="Last chat _before" Target="{Binding ElementName=BeforeBox}" />
                     <DatePicker x:Name="BeforeBox" Width="130" Margin="0,0,12,8" SelectedDateChanged="OnFilterChanged"
                                 ToolTip="The chosen day itself is not included. Chats with an unknown date stay at the end of the list." />
-                    <Label Content="_Order" Target="{Binding ElementName=OrderBox}" />
-                    <ComboBox x:Name="OrderBox" Width="110" Margin="0,0,12,8" DisplayMemberPath="Label"
-                              SelectionChanged="OnFilterChanged" />
+                    <StackPanel Orientation="Horizontal">
+                        <Label Content="_Order" Target="{Binding ElementName=OrderBox}" />
+                        <ComboBox x:Name="OrderBox" Width="110" Margin="0,0,12,8" DisplayMemberPath="Label"
+                                  SelectionChanged="OnFilterChanged" />
+                    </StackPanel>
                 </WrapPanel>
             </StackPanel>
 
@@ -60,7 +68,8 @@
                     <Button x:Name="ClearChecks" Content="Clear selection" Click="OnClearChecks"
                             ToolTip="Also clears the check marks of chats that the filters hide." />
                     <Button x:Name="Review" Content="Review deletion candidates" Click="OnReview"
-                            ToolTip="List which checked chats qualify. This changes nothing in your account." />
+                            ToolTipService.ShowOnDisabled="True"
+                            ToolTip="List which checked chats qualify. This changes nothing in your account. Chats marked as deleted cannot be reviewed." />
                     <Button x:Name="SaveCsv" Content="Save as CSV" Click="OnSaveCsv"
                             ToolTip="Save facts about the checked chats, without their messages." />
                 </WrapPanel>
@@ -85,7 +94,7 @@
                                     </DataTemplate>
                                 </GridViewColumn.CellTemplate>
                             </GridViewColumn>
-                            <GridViewColumn Width="250" Header="Title" DisplayMemberBinding="{Binding Title}" />
+                            <GridViewColumn Width="250" Header="Title" CellTemplate="{StaticResource TitleWithMark}" />
                             <GridViewColumn Width="115" Header="Last message" DisplayMemberBinding="{Binding LastMessage}" />
                             <GridViewColumn Width="140" Header="Project status (inferred)" DisplayMemberBinding="{Binding Project}" />
                             <GridViewColumn Width="65" Header="Archived" DisplayMemberBinding="{Binding Archived}" />
@@ -104,9 +113,18 @@
                             <TextBlock x:Name="PreviewTitle" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"
                                        MaxHeight="66" TextTrimming="CharacterEllipsis" />
                             <TextBlock x:Name="PreviewFacts" Margin="0,4,0,0" TextWrapping="Wrap" />
+                            <TextBlock x:Name="PreviewMark" Margin="0,4,0,0" FontWeight="SemiBold" Foreground="#A80000"
+                                       TextWrapping="Wrap"
+                                       Text="You marked this chat as deleted, but it is still in this export. The export may be older than the deletion, or the chat may not be deleted. Check on the site." />
                             <TextBlock x:Name="PreviewNote" Margin="0,4,0,0" FontWeight="SemiBold" TextWrapping="Wrap" />
-                            <Button x:Name="OpenButton" Margin="0,8" HorizontalAlignment="Left" Content="Open" Click="OnOpenChat"
-                                    ToolTip="Open this chat on the official site, in a tab." />
+                            <WrapPanel Margin="0,8,0,4">
+                                <Button x:Name="OpenButton" Margin="0,0,8,4" Content="Open" Click="OnOpenChat"
+                                        ToolTip="Open this chat on the official site, in a tab." />
+                                <Button x:Name="MarkButton" Margin="0,0,8,4" Content="I deleted this" Click="OnMark"
+                                        ToolTip="Use this after you deleted this chat on the official site. It only hides the chat in this app and changes nothing in your account." />
+                                <Button x:Name="UndoButton" Margin="0,0,8,4" Content="Undo mark" Click="OnUndoMark"
+                                        ToolTip="Remove your &quot;I deleted this&quot; mark from this chat. This changes nothing in your account." />
+                            </WrapPanel>
                         </StackPanel>
                         <TextBox x:Name="PreviewText" IsReadOnly="True" TextWrapping="Wrap" Padding="6"
                                  VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Imported messages" />

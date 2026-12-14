@@ -23,6 +23,8 @@
                     ToolTip="Open the official site in a new tab. Sign in there." />
             <Button Content="Request export" Click="OnRequestExport"
                     ToolTip="Open the official site with the steps for requesting your data." />
+            <TextBlock x:Name="ImportAge" Margin="0,0,16,0" VerticalAlignment="Center" Visibility="Collapsed"
+                       ToolTip="Counted from the import, because the app does not know when OpenAI made the export. Anything newer in your account is not in the list." />
             <Button x:Name="ImportButton" Content="Import export" Click="OnImport"
                     ToolTip="Read the ZIP file from OpenAI. It replaces the chats of the last import." />
             <Button x:Name="NewWindowButton" Content="New window" Click="OnNewWindow"

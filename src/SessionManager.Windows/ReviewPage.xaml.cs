@@ -5,34 +5,88 @@ using SessionManager.Core;
 
 namespace SessionManager.Windows;
 
-/// <summary>Read-only: which of the checked chats qualify as deletion candidates, and why the others do not (D20).</summary>
+/// <summary>
+/// Which of the checked chats qualify as deletion candidates, and why the others do not (D20). Chats that the user marks as
+/// deleted leave this page (D26).
+/// </summary>
 public partial class ReviewPage : UserControl, IChatPage
 {
-    public ReviewPage(DeletionReview review)
-    {
-        InitializeComponent();
-        var zone = TimeZoneInfo.Local;
-        Candidates.ItemsSource = review.Candidates.Select(c => new CandidateRow(
-            c, Labels.Title(c), Labels.Time(c.LastMessage, zone), Labels.Project(c.Membership), Labels.Messages(c))).ToList();
-        CandidatesText.Text = review.Candidates.Count == 0
-            ? "None of the checked chats qualify."
-            : $"Chats that qualify: {review.Candidates.Count}. Double-click one to open it on the site.";
+    private readonly ChatList _list;
+    private readonly IReadOnlyList<Conversation> _chats;
 
-        Excluded.ItemsSource = review.Excluded.Select(e => new ExcludedRow(
-            e.Chat, Labels.Title(e.Chat), string.Join(". ", e.Reasons.Select(Labels.Reason)))).ToList();
-        ExcludedText.Text = $"Checked chats that do not qualify: {review.Excluded.Count}.";
-        if (review.Excluded.Count == 0)
-        {
-            ExcludedPart.Visibility = Visibility.Collapsed;
-            ExcludedSpace.Height = new GridLength(0);
-        }
+    /// <param name="chats">The chats that were checked and shown when the user asked for the review.</param>
+    public ReviewPage(ChatList list, IReadOnlyList<Conversation> chats)
+    {
+        _list = list;
+        _chats = chats;
+        InitializeComponent();
+        Refresh();
     }
 
     public event Action? SelectedChatChanged;
 
     public event Action<Conversation>? OpenChatRequested;
 
+    public event Action<Conversation>? MarkRequested;
+
     public Conversation? SelectedChat => ((Candidates.SelectedItem ?? Excluded.SelectedItem) as ReviewRow)?.Chat;
+
+    /// <summary>Shows the review again after a chat was marked or a mark was undone.</summary>
+    public void Refresh()
+    {
+        var review = _list.Review(_chats);
+        var zone = TimeZoneInfo.Local;
+        Fill(Candidates, review.Candidates.Select(c => new CandidateRow(c, Labels.Title(c), Mark(c),
+            Labels.Time(c.LastMessage, zone), Labels.Project(c.Membership), Labels.Messages(c))));
+        CandidatesText.Text = review.Candidates.Count == 0
+            ? "None of the checked chats qualify."
+            : $"Chats that qualify: {review.Candidates.Count}. Double-click one to open it on the site.";
+        var marked = _chats.Count - review.Candidates.Count - review.Excluded.Count;
+        if (marked > 0)
+        {
+            CandidatesText.Text = review.Candidates.Count == 0
+                ? $"No candidates are left. Marked as deleted: {marked}."
+                : $"{CandidatesText.Text} Marked as deleted and no longer listed: {marked}.";
+        }
+
+        Fill(Excluded, review.Excluded.Select(e => new ExcludedRow(
+            e.Chat, Labels.Title(e.Chat), Mark(e.Chat), string.Join(". ", e.Reasons.Select(Labels.Reason)))));
+        ExcludedText.Text = $"Checked chats that do not qualify: {review.Excluded.Count}.";
+        var hasExcluded = review.Excluded.Count > 0;
+        ExcludedPart.Visibility = hasExcluded ? Visibility.Visible : Visibility.Collapsed;
+        ExcludedSpace.Height = new GridLength(hasExcluded ? 1 : 0, GridUnitType.Star);
+    }
+
+    private string? Mark(Conversation chat) => Labels.Mark(_list.StateOf(chat));
+
+    // Changes only the rows that differ, so that the list keeps its selection and scroll position.
+    private static void Fill(ListView view, IEnumerable<ReviewRow> rows)
+    {
+        var wanted = rows.ToList();
+        for (var i = 0; i < wanted.Count; i++)
+        {
+            while (i < view.Items.Count && wanted.FindIndex(i, r => r.Chat.Id == Row(i).Chat.Id) < 0)
+            {
+                view.Items.RemoveAt(i);
+            }
+
+            if (i == view.Items.Count || Row(i).Chat.Id != wanted[i].Chat.Id)
+            {
+                view.Items.Insert(i, wanted[i]);
+            }
+            else if (Row(i).Mark != wanted[i].Mark)
+            {
+                view.Items[i] = wanted[i];
+            }
+        }
+
+        while (view.Items.Count > wanted.Count)
+        {
+            view.Items.RemoveAt(wanted.Count);
+        }
+
+        ReviewRow Row(int index) => (ReviewRow)view.Items[index];
+    }
 
     private void OnSelected(object sender, SelectionChangedEventArgs e)
     {
@@ -43,7 +97,16 @@ public partial class ReviewPage : UserControl, IChatPage
             other.SelectedItem = null;
         }
 
+        MarkButton.IsEnabled = SelectedChat is not null;
         SelectedChatChanged?.Invoke();
+    }
+
+    private void OnMark(object sender, RoutedEventArgs e)
+    {
+        if (SelectedChat is { } chat)
+        {
+            MarkRequested?.Invoke(chat);
+        }
     }
 
     private void OnDoubleClick(object sender, MouseButtonEventArgs e)
@@ -64,16 +127,18 @@ public partial class ReviewPage : UserControl, IChatPage
     }
 
     // Screen readers use the text of a row as its name.
-    private sealed record CandidateRow(Conversation Chat, string Title, string LastMessage, string Project, string Messages)
-        : ReviewRow(Chat)
+    private sealed record CandidateRow(
+        Conversation Chat, string Title, string? Mark, string LastMessage, string Project, string Messages)
+        : ReviewRow(Chat, Title, Mark)
     {
-        public override string ToString() => Title;
+        public override string ToString() => Mark is null ? Title : $"{Title}: {Mark}";
     }
 
-    private sealed record ExcludedRow(Conversation Chat, string Title, string Reasons) : ReviewRow(Chat)
+    private sealed record ExcludedRow(Conversation Chat, string Title, string? Mark, string Reasons)
+        : ReviewRow(Chat, Title, Mark)
     {
-        public override string ToString() => $"{Title}: {Reasons}";
+        public override string ToString() => Mark is null ? $"{Title}: {Reasons}" : $"{Title}: {Mark}. {Reasons}";
     }
 
-    private abstract record ReviewRow(Conversation Chat);
+    private abstract record ReviewRow(Conversation Chat, string Title, string? Mark);
 }

@@ -8,7 +8,7 @@ internal static class ListChecks
     public static void Run(string samplePath)
     {
         var chats = ExportImporter.Read(samplePath).Conversations;
-        var list = new ChatList(chats, TimeZoneInfo.Utc);
+        var list = new ChatList(chats, DateTimeOffset.UnixEpoch, TimeZoneInfo.Utc, DeletedMarks.None);
 
         void Has(string name, string shown, string checkedShown, string text)
         {
@@ -48,7 +48,8 @@ internal static class ListChecks
 
         // A chat that was checked but is no longer in the new export was probably deleted on the site.
         list.CheckAllShown();
-        var newer = new ChatList([Chat("Project chat"), Chat("Old chat"), new Conversation { Id = "new" }], TimeZoneInfo.Utc);
+        var newer = new ChatList([Chat("Project chat"), Chat("Old chat"), new Conversation { Id = "new" }],
+            DateTimeOffset.UnixEpoch.AddDays(1), TimeZoneInfo.Utc, DeletedMarks.None);
         newer.KeepChecks(list);
         Test.Check("list: check marks after a new import", "Old chat", Titles(newer.CheckedShown));
         Test.Check("list: no check marks for chats that are gone", 0, newer.HiddenChecked);
