@@ -1,0 +1,186 @@
+[
+  {
+    "conversation_id": "00000000-0000-4000-8000-000000000001",
+    "id": "00000000-0000-4000-8000-000000000001",
+    "title": "Old chat",
+    "create_time": 1672567200.0,
+    "update_time": 1735725600.0,
+    "gizmo_id": null,
+    "conversation_template_id": null,
+    "is_archived": false,
+    "current_node": "a3",
+    "mapping": {
+      "a0": { "id": "a0", "message": null, "parent": null, "children": ["a1"] },
+      "a1": {
+        "id": "a1",
+        "message": {
+          "id": "a1",
+          "author": { "role": "system" },
+          "create_time": null,
+          "content": { "content_type": "text", "parts": [""] },
+          "metadata": { "is_visually_hidden_from_conversation": true },
+          "recipient": "all"
+        },
+        "parent": "a0",
+        "children": ["a2"]
+      },
+      "a2": {
+        "id": "a2",
+        "message": {
+          "id": "a2",
+          "author": { "role": "user" },
+          "create_time": 1672567200.0,
+          "content": { "content_type": "text", "parts": ["How do I sharpen a kitchen knife?"] },
+          "metadata": {},
+          "recipient": "all"
+        },
+        "parent": "a1",
+        "children": ["a3", "a4"]
+      },
+      "a3": {
+        "id": "a3",
+        "message": {
+          "id": "a3",
+          "author": { "role": "assistant" },
+          "create_time": 1672567260.0,
+          "content": { "content_type": "text", "parts": ["Use a whetstone at a steady angle."] },
+          "metadata": {},
+          "recipient": "all"
+        },
+        "parent": "a2",
+        "children": []
+      },
+      "a4": {
+        "id": "a4",
+        "message": {
+          "id": "a4",
+          "author": { "role": "assistant" },
+          "create_time": 1704103200.0,
+          "content": { "content_type": "text", "parts": ["SIBLING BRANCH: this answer was replaced."] },
+          "metadata": {},
+          "recipient": "all"
+        },
+        "parent": "a2",
+        "children": []
+      }
+    }
+  },
+  {
+    "conversation_id": "00000000-0000-4000-8000-000000000002",
+    "id": "00000000-0000-4000-8000-000000000002",
+    "title": "New chat",
+    "create_time": 1764583200.0,
+    "update_time": 1764583260.0,
+    "gizmo_id": null,
+    "conversation_template_id": null,
+    "is_archived": false,
+    "current_node": "b2",
+    "mapping": {
+      "b0": { "id": "b0", "message": null, "parent": null, "children": ["b1"] },
+      "b1": {
+        "id": "b1",
+        "message": {
+          "id": "b1",
+          "author": { "role": "user" },
+          "create_time": 1764583200.0,
+          "content": { "content_type": "text", "parts": ["Suggest a name for a blue boat."] },
+          "metadata": {},
+          "recipient": "all"
+        },
+        "parent": "b0",
+        "children": ["b2"]
+      },
+      "b2": {
+        "id": "b2",
+        "message": {
+          "id": "b2",
+          "author": { "role": "assistant" },
+          "create_time": 1764583260.0,
+          "content": { "content_type": "text", "parts": ["How about Skylark?"] },
+          "metadata": {},
+          "recipient": "all"
+        },
+        "parent": "b1",
+        "children": []
+      }
+    }
+  },
+  {
+    "conversation_id": "00000000-0000-4000-8000-000000000003",
+    "id": "00000000-0000-4000-8000-000000000003",
+    "title": "Unknown date",
+    "create_time": 1688205600.0,
+    "update_time": 1688205600.0,
+    "gizmo_id": null,
+    "conversation_template_id": null,
+    "is_archived": false,
+    "current_node": "c1",
+    "mapping": {
+      "c0": { "id": "c0", "message": null, "parent": null, "children": ["c1"] },
+      "c1": {
+        "id": "c1",
+        "message": {
+          "id": "c1",
+          "author": { "role": "user" },
+          "create_time": null,
+          "content": { "content_type": "text", "parts": ["This message has no date."] },
+          "metadata": {},
+          "recipient": "all"
+        },
+        "parent": "c0",
+        "children": []
+      }
+    }
+  },
+  {
+    "conversation_id": "00000000-0000-4000-8000-000000000004",
+    "id": "00000000-0000-4000-8000-000000000004",
+    "title": "Project chat",
+    "create_time": 1696154400.0,
+    "update_time": 1696154400.0,
+    "gizmo_id": "g-p-00000000000000000000000000000001",
+    "conversation_template_id": "g-p-00000000000000000000000000000001",
+    "is_archived": false,
+    "current_node": "d1",
+    "mapping": {
+      "d0": { "id": "d0", "message": null, "parent": null, "children": ["d1"] },
+      "d1": {
+        "id": "d1",
+        "message": {
+          "id": "d1",
+          "author": { "role": "user" },
+          "create_time": 1696154400.0,
+          "content": { "content_type": "text", "parts": ["Outline the project plan."] },
+          "metadata": {},
+          "recipient": "all"
+        },
+        "parent": "d0",
+        "children": []
+      }
+    }
+  },
+  {
+    "conversation_id": "00000000-0000-4000-8000-000000000005",
+    "id": "00000000-0000-4000-8000-000000000005",
+    "title": "Unknown membership",
+    "create_time": 1704103200.0,
+    "update_time": 1704103200.0,
+    "current_node": "e1",
+    "mapping": {
+      "e0": { "id": "e0", "message": null, "parent": null, "children": ["e1"] },
+      "e1": {
+        "id": "e1",
+        "message": {
+          "id": "e1",
+          "author": { "role": "user" },
+          "create_time": 1704103200.0,
+          "content": { "content_type": "text", "parts": ["This record does not say where it belongs."] },
+          "metadata": {},
+          "recipient": "all"
+        },
+        "parent": "e0",
+        "children": []
+      }
+    }
+  }
+]
