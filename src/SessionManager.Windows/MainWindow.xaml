@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:SessionManager.Windows"
         Title="ChatGPT Session Manager (unofficial)"
-        Width="1200" Height="800"
+        Width="1200" Height="800" MinWidth="900" MinHeight="500"
         WindowStartupLocation="CenterScreen">
     <Window.Resources>
         <Style TargetType="Button">
@@ -18,7 +18,7 @@
         <CommandBinding Command="ApplicationCommands.Close" CanExecute="OnCanCloseTab" Executed="OnCloseTab" />
     </Window.CommandBindings>
     <DockPanel>
-        <WrapPanel DockPanel.Dock="Top" Margin="8">
+        <WrapPanel x:Name="Toolbar" DockPanel.Dock="Top" Margin="8">
             <Button Content="Open ChatGPT" Click="OnOpenSite"
                     ToolTip="Open the official site in a new tab. Sign in there." />
             <Button Content="Request export" Click="OnRequestExport"
@@ -31,6 +31,8 @@
                     ToolTip="Open the chat you are viewing or have selected in a separate window, or the ChatGPT front page if there is none. It shares the sign-in of the tabs." />
             <Button x:Name="BrowserButton" Content="Browser" Click="OnBrowser"
                     ToolTip="Open the chat you are viewing or have selected in your default browser, or the ChatGPT front page if there is none. It uses that browser's own sign-in." />
+            <Button x:Name="ClearDataButton" Content="Clear saved data" Click="OnClearData"
+                    ToolTip="Remove the imported chats, the red marks, the copies of deleted chats and the log from this computer. This changes nothing in your account." />
             <Button Content="Close active tab" Command="ApplicationCommands.Close" ToolTip="Ctrl+W" />
         </WrapPanel>
         <!-- Only the tab headers. The pages live in the grid below, so switching tabs never reloads the site. -->

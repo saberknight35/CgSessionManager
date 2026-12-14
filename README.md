@@ -1,6 +1,6 @@
 # ChatGPT Session Manager
 
-A personal Windows desktop app to find old ChatGPT chats and review them for manual cleanup. It reads the official data export that you request from OpenAI, and opens chats on the real ChatGPT site. It **never** deletes, archives, moves or changes anything in your account.
+A personal Windows desktop app to find old ChatGPT chats and review them for manual cleanup. It reads the official data export that you request from OpenAI, and opens chats on the real ChatGPT site. It never archives or moves anything in your account. Deleting chats for you is being tested, and works only in a test folder for now.
 
 This project is unofficial and not affiliated with OpenAI.
 
@@ -29,7 +29,7 @@ dotnet run --project src/SessionManager.Windows -- --data-folder C:\Temp\Session
 4. Check the chats that you may want to delete and choose **Review deletion candidates**. The review lists the chats that qualify, and gives the reasons for those that do not.
 5. Delete a chat yourself on the official site. Then choose **I deleted this**. The app shows the chat in red as deleted and keeps its copy of it, also after a later import. This mark is only local, and **Undo mark** removes it.
 
-Bulk delete, where the app deletes the chats that you choose on the site, is being built and does not work yet. See [its specification](Docs/BULK_DELETE_SPEC.md).
+Bulk delete, where the app deletes the chats that you choose one by one on the site, is being tested. It works only if the app was started with `--data-folder`. Deleted chats cannot be restored, so use it only with test chats. It needs ChatGPT in English, and stops if the site does not look as expected. See [its specification](Docs/BULK_DELETE_SPEC.md) and step 10 of the [test plan](Docs/TEST_PLAN.md).
 
 **Save as CSV** saves facts about the checked chats, without their messages. **New window** opens a chat in a separate window, and **Browser** opens it in your default browser.
 
@@ -56,9 +56,11 @@ The app sends no usage data. It keeps these files in `%LOCALAPPDATA%\ChatGPTSess
 - `Database\sessions.db`: the imported chats, including all messages, **without encryption**.
 - `Database\deleted-marks.json`: the marks of deleted chats.
 - `Database\deleted-chats.db`: copies of chats that are marked as deleted, including all messages, **without encryption**. Later imports do not remove them.
+- `Database\deletion-log.jsonl`: what bulk delete did, with the titles of the chats.
+- `bulk-delete-settings.json`: the maximum number of chats per run and the seconds between chats.
 - `WebView2Profile\`: the browser profile with your sign-in.
 
-Keep this folder and your export private. To remove the data, close the app and delete the folder.
+Keep this folder and your export private. **Clear saved data** removes the four files in `Database`, with any damaged copies of them, and keeps your sign-in and settings. To remove everything, close the app and delete the folder.
 
 ## Development
 

@@ -1,6 +1,6 @@
 # Bulk delete specification (T13)
 
-**Status: approved by the user on 2026-12-15.** [BACKLOG.md](BACKLOG.md) says what is built. Covers D31-D36 in [DECISIONS.md](DECISIONS.md). Where this file differs from [SPECIFICATION.md](SPECIFICATION.md), this file applies, but only to bulk delete.
+**Status: approved by the user on 2026-12-15.** [BACKLOG.md](BACKLOG.md) says what is built. Covers D31-D39 in [DECISIONS.md](DECISIONS.md). Where this file differs from [SPECIFICATION.md](SPECIFICATION.md), this file applies, but only to bulk delete.
 
 ## 1. Goal
 The user picks chats in the deletion review, confirms once, and the app deletes them one by one through the menus of the official ChatGPT site. If the site does not look or react as expected, the app stops.
@@ -18,6 +18,7 @@ Checked on 2026-12-15:
 - Every candidate has a check box. All start unchecked. **Select all** and **Clear** are above the list.
 - Chats that do not qualify have no check box and can never be deleted by the app.
 - **Maximum per run** is a setting on this page. It starts at 5, accepts 1 to 500 and is remembered.
+- **Seconds between chats** is a setting too (D38). It starts at 30, accepts 3 to 600 and is remembered.
 - **Delete selected chats (N)** is disabled if nothing is checked or if N is above the maximum. The text next to it says why.
 - "I deleted this" stays, for chats that the user deletes by hand.
 
@@ -58,19 +59,20 @@ Only "Deleted" marks the chat in the app, in red (D33). An unclear chat is never
 | Deleted by the app | Red "Deleted", never a candidate | Red "Deleted", from the kept copy |
 | Marked with "I deleted this" | Red "Marked as deleted, still in this export", can be a candidate | Red "Deleted", from the kept copy |
 
+- **Clear saved data** in the toolbar removes the import, all marks, the kept copies and the log after a question (D39). It is disabled during a run and refused while another window is deleting.
 - A mark can be undone only for a chat that was marked by hand and is in the last import.
 
 ## 4. Steps for each chat
 1. Check again that the chat is a candidate and not marked as deleted.
 2. Open the address made by `SiteUrls.ForChat`.
 3. Wait until the page is ready. Check that the user is signed in and that the address has **exactly this chat ID**.
-4. Check that the chat is not in a project. If the page does not make this clear, stop.
-5. Open the menu of this chat and choose Delete.
+4. Check that the chat is not in a project, by its address and by its open menu. If they do not make this clear, stop.
+5. Choose Delete in that menu, after checking the menu once more.
 6. Check that the confirmation window is open. If it offers "Also delete files uploaded or created in this chat", clear that choice and check that it is cleared (D37). If it does not offer this, go on.
 7. Check the chat ID in the address again. Write "about to delete" to the log.
 8. Confirm, once.
-9. Open the chat's address again. The result is "Deleted" only if the user is still signed in and the site shows that the chat is not available.
-10. Write the result to the log, save the mark, wait 3 seconds and go on.
+9. Open the chat's address again. The result is "Deleted" only if the user is still signed in and the site shows that the chat is not available. If the chat is still on screen after 10 seconds, wait 5 seconds and look again, at most four times in all. This only looks: Delete is never confirmed twice. If the chat is still there after that, the result is "Unclear".
+10. Write the result to the log, save the mark, wait for the time in the setting (D38) and go on.
 
 ## 5. Detecting that the site changed
 - Every step defines what must be on the page before and after it. A button must match **exactly once**: none or several means stop. The app never picks the closest match and never clicks at a screen position.
@@ -98,18 +100,32 @@ The first two were made when the user approved this file. The last one follows w
 - **Marks and copies**: the marks file records whether the app checked the deletion. Marks in the current format must be read and kept. Copies of deleted chats are in their own file, because an import replaces the whole chat list. The copy is saved before the deletion is confirmed on the site.
 - Only one run at a time, also if the app is open twice.
 
-## 8. Not known yet
-These must be found out with disposable chats before the feature is enabled for other chats:
-- **How to recognize the controls.** The page structure is undocumented and the agent does not sign in. The first step is a check, run by the user, that reports only the names and states of controls, never chat text.
-- **Whether the site reveals that a chat is in a project.** The expectation is an address with `/g/g-p-...`. If no reliable sign is found, the feature is not enabled.
-- **What the site shows for a deleted chat**, and how that differs from a signed-out user or a network error.
+## 8. What the site shows
+The user ran the check of the site (`--site-check`) on 2026-12-15, signed in, in English, with disposable chats. The app relies on this:
+
+| What | How it is recognized |
+|---|---|
+| Menu of a chat | The only button with a menu in the header. Its text is the title of the chat. There are no three dots at the top right, as assumed before. |
+| Items of the menu | Rename, Pin, Lock, Share, Archive, Delete, Move to project. Unpin and Unlock are assumed. Any other item stops the run. |
+| Chat in a project | The address is `/g/g-p-.../c/<id>`. The menu also has "Remove from ..." and a link to the project. One of these signs is enough to skip the chat. |
+| Confirmation | A window "Delete chat?" with one button "Delete chat" that sends the form. |
+| Uploaded files | The choice "Also delete files uploaded or created in this chat" is **checked at first**. It has a visible part and a hidden box, and both must be off. |
+| Chat that does not exist | The site goes to its front page and shows no message. |
+| Too many requests | "A temporary limit is preventing this chat from loading. Try again later." in place of the messages. The address stays that of the chat and the title stays empty (seen by the user on 2026-12-15 after several runs). The run stops. OpenAI's help does not explain this message or how long it lasts. |
+| Signed in | The sidebar has a button with a menu, and there is no "Log in" or "Sign up" button. Signed out, it is the other way round (seen on 2026-12-15 without an account). |
+
+Still to be found out with disposable chats. Until then, the app deletes only if it was started with `--data-folder`:
+- How long the site can still show a chat after it was deleted. The user deleted single chats with the app on 2026-12-15, so the site reacts to its clicks. A run of 192 chats then stopped at the first one, because the app looked only once and still saw the chat. The user then saw on the site that the chat was gone, so the deletion had worked and the site was only late to show it. How late is not known. Since then, the app gives the site more time to finish and looks up to four times (step 9 in section 4).
+- Whether a project chat that is opened by its plain address (`/c/<id>`) also gets the address of the project. If not, the menu still tells.
+- Whether a deleted chat looks the same as one that never existed.
+- Whether the site also goes to its front page if it has a problem of its own. The app would then take a chat for deleted that is still there. It looks at this only after the site has closed the confirmation window.
 
 ## 9. Known limits
 - The app cannot see that a chat was continued after the export. The kept copy does not have those newer messages.
 - The kept copies are plain text without encryption, and pictures and files are not in them. They cannot be put back into ChatGPT.
 - Files that were only in the chat, and not saved in Library or Space, may be lost with it. OpenAI's help pages do not say what happens to them.
 - The feature can break whenever OpenAI changes the site. It then stops until it is fixed.
-- A run takes time. The estimate is 10 to 20 seconds per chat, not measured.
+- A run takes time. The estimate is 10 to 20 seconds per chat, not measured, and the pause comes on top of that.
 
 ## 10. Build order and acceptance
 1. **T13a** Core run, log, setting, kept copies, red marks and smoke tests with a fake site.

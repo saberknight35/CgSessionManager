@@ -48,6 +48,8 @@ The full design is in [BULK_DELETE_SPEC.md](BULK_DELETE_SPEC.md), which the user
 | D35 | If a later import still contains a chat that was deleted on the site, for example because the export was made before the deletion, the chat is **shown in red as deleted**. If the app checked the deletion itself, the chat is never a candidate again. A chat marked by hand keeps the label of D9, now in red, and can still be a candidate (D28), because the app did not check that deletion. |
 | D36 | The app **keeps its copy of a deleted chat after later imports**, also if they no longer contain the chat. (Answers Q8.) |
 | D37 | If the site offers to delete the uploaded files together with a chat, the app **always clears that choice**. Files that were only in the chat may still be lost. (Answers Q7.) |
+| D38 | The time between two chats is **a setting**, 30 seconds at first. It replaces the fixed 3 seconds, after ChatGPT temporarily stopped loading chats following several runs. The app still stops when the site reports a limit; it never waits a limit out or gets around it. (The range of 3 to 600 seconds is a proposal.) |
+| D39 | A button **removes everything the app has saved about chats** from this computer: the import, the red marks, the copies of deleted chats and the log. The sign-in and the settings stay, and the account does not change. A deleted chat that is in a later import then looks like an ordinary chat. |
 
 ## Findings from a real export
 The user allowed one run of a tool that prints only field names, kinds of values and counts, on the export of 2026-12-12. This permission does not cover later exports or any other reading.

@@ -49,6 +49,23 @@ public static class Labels
         _ => null
     };
 
+    public static string Outcome(DeletionOutcome outcome) => outcome switch
+    {
+        DeletionOutcome.Deleted => "Deleted",
+        DeletionOutcome.Skipped => "Skipped",
+        DeletionOutcome.Unclear => "Unclear",
+        DeletionOutcome.Failed => "Failed",
+        DeletionOutcome.NotStarted => "Not started",
+        _ => Unknown
+    };
+
+    /// <summary>The number of chats for every result of a run that occurs.</summary>
+    public static string Results(IReadOnlyList<DeletionResult> results) =>
+        string.Join("   ", Enum.GetValues<DeletionOutcome>()
+            .Select(o => (Outcome: o, Count: results.Count(r => r.Outcome == o)))
+            .Where(p => p.Count > 0)
+            .Select(p => $"{Outcome(p.Outcome)}: {p.Count}"));
+
     /// <summary>How long ago the export was imported, in calendar days (D8).</summary>
     public static string ImportAge(DateTimeOffset importedAt, DateTimeOffset now, TimeZoneInfo zone)
     {

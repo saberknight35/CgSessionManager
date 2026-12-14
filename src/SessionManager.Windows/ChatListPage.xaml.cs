@@ -14,9 +14,9 @@ public partial class ChatListPage : UserControl, IChatPage
     // Laying out a longer text would freeze the window.
     private const int LongestPreview = 200_000;
 
-    private readonly SnapshotStore _store = new(Path.Combine(AppFolder.Location, "Database", "sessions.db"));
-    private readonly MarkStore _markStore = new(Path.Combine(AppFolder.Location, "Database", "deleted-marks.json"));
-    private readonly DeletedCopyStore _copyStore = new(Path.Combine(AppFolder.Location, "Database", "deleted-chats.db"));
+    private readonly SnapshotStore _store = new(Path.Combine(AppFolder.Database, LocalData.Chats));
+    private readonly MarkStore _markStore = new(Path.Combine(AppFolder.Database, LocalData.Marks));
+    private readonly DeletedCopyStore _copyStore = new(Path.Combine(AppFolder.Database, LocalData.Copies));
     private readonly SemaphoreSlim _savingMarks = new(1);
     private readonly TimeZoneInfo _zone = TimeZoneInfo.Local;
 
@@ -151,6 +151,32 @@ public partial class ChatListPage : UserControl, IChatPage
         return list is null ? Task.CompletedTask : ChangeMarksAsync(marks => list.Mark(marks, chat));
     }
 
+    /// <summary>The records for a run of bulk delete with the chats of this list (T13).</summary>
+    public IDeletionRecords RecordsFor(DeletionLog log) =>
+        new DeletionRecords(log, _copyStore, _markStore, ImportedAt ?? throw new InvalidOperationException("Nothing is imported."));
+
+    /// <summary>
+    /// Chats for which the app stopped between confirming a deletion and checking it. They are returned only once.
+    /// </summary>
+    public Task<IReadOnlyList<DeletionLogEntry>> RecoverAsync(DeletionLog log) =>
+        Task.Run(() => log.Recover(_markStore.Load(), DateTimeOffset.Now));
+
+    /// <summary>Shows the marks that a run of bulk delete has saved.</summary>
+    public async Task ReloadMarksAsync()
+    {
+        await _savingMarks.WaitAsync();
+        try
+        {
+            await LoadMarksAsync();
+        }
+        finally
+        {
+            _savingMarks.Release();
+        }
+
+        ShowMarks();
+    }
+
     private async Task ChangeMarksAsync(Func<DeletedMarks, DeletedMarks> change)
     {
         // One at a time, so that quick clicks cannot undo each other.
@@ -252,6 +278,39 @@ public partial class ChatListPage : UserControl, IChatPage
             Importing.Visibility = WelcomeImporting.Visibility = Visibility.Collapsed;
             SetCanImport(true);
         }
+    }
+
+    /// <summary>
+    /// Removes the imported chats, the marks, the kept copies and the log from this computer (D39), and starts again with
+    /// what is left. That is nothing, unless a file could not be removed.
+    /// </summary>
+    public async Task ClearAsync()
+    {
+        SetCanImport(false);
+        await _savingMarks.WaitAsync();
+        try
+        {
+            await Task.Run(() => LocalData.Clear(AppFolder.Database));
+        }
+        catch (Exception ex)
+        {
+            Warn("Not everything was removed. Close other windows of this app, wait until no chats are being deleted, and try "
+                + $"again.\n\n{ex.Message}");
+        }
+        finally
+        {
+            _savingMarks.Release();
+        }
+
+        Manager.Visibility = LoadError.Visibility = MarksWarning.Visibility = CopiesWarning.Visibility = Visibility.Collapsed;
+        ImportedAt = null;
+        _list = null;
+        _marks = DeletedMarks.None;
+        _rows = [];
+        Chats.ItemsSource = _shownRows = [];
+        _previewed = null;
+        PreviewText.Clear();
+        await LoadAsync();
     }
 
     private void SetCanImport(bool value)

@@ -1,6 +1,6 @@
 # ChatGPT Session Manager
 
-Personal Windows desktop app (WPF, .NET 10) to find old ChatGPT conversations from an official data export and review them for cleanup. Today it deletes nothing in the account. Bulk delete of chosen chats is being built (T13).
+Personal Windows desktop app (WPF, .NET 10) to find old ChatGPT conversations from an official data export and review them for cleanup. Bulk delete of chosen chats is built but still being tested (T13); until that passes, it works only with `--data-folder`.
 
 ## Where things are written down
 - `Docs/SPECIFICATION.md`: requirements F01-F14, written for a lost v0.2 source. **The app was built from scratch**; real progress is in `Docs/BACKLOG.md`.

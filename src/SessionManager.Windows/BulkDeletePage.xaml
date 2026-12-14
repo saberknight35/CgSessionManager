@@ -1,0 +1,37 @@
+<UserControl x:Class="SessionManager.Windows.BulkDeletePage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:SessionManager.Windows">
+    <DockPanel Margin="8">
+        <DockPanel x:Name="Running" DockPanel.Dock="Top" Margin="0,0,0,8">
+            <Button x:Name="StopButton" DockPanel.Dock="Right" Margin="12,0,0,0" VerticalAlignment="Top" Content="Stop" Click="OnStop"
+                    ToolTip="Deletes no other chat. If a deletion was already confirmed on the site, the app first checks its result." />
+            <StackPanel>
+                <TextBlock x:Name="ProgressText" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                           AutomationProperties.LiveSetting="Polite" Text="Starting..." />
+                <ProgressBar x:Name="Bar" Height="10" Margin="0,6" AutomationProperties.Name="Progress" />
+                <TextBlock TextWrapping="Wrap"
+                           Text="The app controls the site below. It ignores your mouse and keyboard until the run is over." />
+            </StackPanel>
+        </DockPanel>
+        <StackPanel x:Name="Finished" DockPanel.Dock="Top" Margin="0,0,0,8" Visibility="Collapsed">
+            <TextBlock FontSize="18" FontWeight="SemiBold" Text="Result" />
+            <TextBlock x:Name="Summary" Margin="0,6,0,0" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+            <TextBlock x:Name="UnclearText" Margin="0,6,0,0" Foreground="#A80000" FontWeight="SemiBold" TextWrapping="Wrap"
+                       Visibility="Collapsed"
+                       Text="Check the unclear chat on the site. If it is gone, select it in the chat list and choose &quot;I deleted this&quot;." />
+        </StackPanel>
+        <Grid>
+            <local:SiteViewer x:Name="Viewer" IsEnabled="False" Focusable="False" KeyboardNavigation.TabNavigation="None" />
+            <ListView x:Name="Results" Visibility="Collapsed" SelectionMode="Single" AutomationProperties.Name="Results">
+                <ListView.View>
+                    <GridView>
+                        <GridViewColumn Width="340" Header="Title" DisplayMemberBinding="{Binding Title}" />
+                        <GridViewColumn Width="110" Header="Result" DisplayMemberBinding="{Binding Outcome}" />
+                        <GridViewColumn Width="680" Header="Why" DisplayMemberBinding="{Binding Reason}" />
+                    </GridView>
+                </ListView.View>
+            </ListView>
+        </Grid>
+    </DockPanel>
+</UserControl>

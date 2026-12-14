@@ -26,10 +26,10 @@ public partial class SiteCheckWindow : Window
         Steps.ItemsSource = new Step[]
         {
             new("1. Open a test chat that is not in a project."),
-            new("2. In that chat, open its menu (the three dots at the top right)."),
+            new("2. Click the title of that chat, above the messages, so that its menu opens."),
             new("3. Choose Delete in that menu, and leave the question open. Then choose Cancel, not Delete."),
             new("4. Open the test chat that is in a project."),
-            new("5. In that chat, open its menu (the three dots at the top right)."),
+            new("5. Click the title of that chat, above the messages, so that its menu opens."),
             new("6. Choose \"Open a chat that does not exist\" below, and wait for the page.")
         };
         Steps.SelectedIndex = 0;

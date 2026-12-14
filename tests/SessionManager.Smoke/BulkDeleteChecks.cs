@@ -6,7 +6,7 @@ namespace SessionManager.Smoke;
 internal static class BulkDeleteChecks
 {
     private static readonly DateTimeOffset Import = new(2026, 12, 15, 9, 0, 0, TimeSpan.FromHours(7));
-    private static readonly BulkDeleteTiming Fast = new(TimeSpan.FromMilliseconds(500), TimeSpan.Zero);
+    private static readonly BulkDeleteTiming Fast = new(TimeSpan.FromMilliseconds(500), TimeSpan.Zero, TimeSpan.Zero);
     private static readonly Conversation[] Chats = [.. Enumerable.Range(1, 3).Select(Chat)];
 
     private static string _folder = "";
@@ -26,6 +26,7 @@ internal static class BulkDeleteChecks
             LaterImportChecks();
             CopyFileChecks();
             SettingChecks();
+            ClearChecks();
         }
         finally
         {
@@ -81,6 +82,13 @@ internal static class BulkDeleteChecks
         Gives("the confirmation goes wrong", unclear, "1", s => s.Answers[(2, "confirm")] = SiteAnswer.Offline, "Check on the site");
         Gives("a crash after the confirmation", unclear, "1,2", s => s.Throws = (2, "reopen"), "boom");
         Gives("the chat is still there", unclear, "1,2", s => s.Answers[(2, "reopen")] = SiteAnswer.Ok, "still opens");
+
+        Gives("the chat is gone a little later", "Deleted,Deleted,Deleted", "1,2,3", s => s.StaysFor = (2, BulkDeleteTiming.Checks - 1));
+        Gives("the chat is gone too late", unclear, "1,2", s => s.StaysFor = (2, BulkDeleteTiming.Checks), "still opens");
+        var slow = new FakeSite { StaysFor = (2, 2) };
+        Go(slow, new FakeRecords());
+        Test.Check("bulk delete: looking again never deletes again", "1,2,3", string.Join(",", slow.Deleted));
+        Test.Check("bulk delete: it looks again at that chat only", "1,1,2,2,2,2,3,3", string.Join(",", slow.Opened));
 
         // A custom GPT is not a project.
         Gives("custom GPT chat", "Deleted,Deleted,Deleted", "1,2,3", s => s.Shows = (2, $"https://chatgpt.com/g/g-abc/c/{Chats[1].Id}"));
@@ -165,8 +173,8 @@ internal static class BulkDeleteChecks
 
         var seen = new List<string>();
         new BulkDeleteRun(new FakeSite(), new FakeRecords(), Fast)
-            .RunAsync(Chats, 3, new Direct(p => seen.Add($"{p.Number}/{p.Total}:{p.Chat.Title}")), default).GetAwaiter().GetResult();
-        Test.Check("bulk delete: progress", "1/3:1,2/3:2,3/3:3", string.Join(",", seen));
+            .RunAsync(Chats, 3, new Direct(p => seen.Add($"{(p.IsPause ? "wait " : "")}{p.Number}/{p.Total}:{p.Chat.Title}")), default).GetAwaiter().GetResult();
+        Test.Check("bulk delete: progress", "1/3:1,wait 2/3:2,2/3:2,wait 3/3:3,3/3:3", string.Join(",", seen));
     }
 
     /// <summary>The real files, with the fake site.</summary>
@@ -274,10 +282,23 @@ internal static class BulkDeleteChecks
 
     private static void SettingChecks()
     {
+        DeletionResult[] results = [new(Chats[0], DeletionOutcome.NotStarted, "", true), new(Chats[1], DeletionOutcome.Deleted, "", false),
+            new(Chats[2], DeletionOutcome.Deleted, "", false)];
+        Test.Check("result text", "Deleted: 2   Not started: 1", Labels.Results(results));
+
         var path = Path.Combine(_folder, "new", "settings.json");
         Test.Check("setting: default", 5, BulkDeleteSettings.Load(path).MaximumPerRun);
-        new BulkDeleteSettings(50).Save(path);
-        Test.Check("setting: remembered", 50, BulkDeleteSettings.Load(path).MaximumPerRun);
+        new BulkDeleteSettings(50, 45).Save(path);
+        Test.Check("setting: remembered", new BulkDeleteSettings(50, 45), BulkDeleteSettings.Load(path));
+        Test.Check("setting: the pause is used", TimeSpan.FromSeconds(45), BulkDeleteTiming.For(BulkDeleteSettings.Load(path)).Pause);
+        foreach (var wrong in new[] { 2, 601 })
+        {
+            Test.Check($"setting: a pause of {wrong} is refused", nameof(InvalidOperationException),
+                Thrown(() => new BulkDeleteSettings(5, wrong).Save(path)));
+        }
+
+        File.WriteAllText(path, """{"MaximumPerRun":50}""");
+        Test.Check("setting: a file without the pause", new BulkDeleteSettings(50, 30), BulkDeleteSettings.Load(path));
         foreach (var wrong in new[] { 0, -1, 501 })
         {
             Test.Check($"setting: {wrong} is refused", nameof(InvalidOperationException), Thrown(() => new BulkDeleteSettings(wrong).Save(path)));
@@ -288,6 +309,49 @@ internal static class BulkDeleteChecks
             File.WriteAllText(path, damage);
             Test.Check($"setting: '{damage}' gives the default", 5, BulkDeleteSettings.Load(path).MaximumPerRun);
         }
+    }
+
+    /// <summary>Everything about chats goes, and nothing else (D39).</summary>
+    private static void ClearChecks()
+    {
+        var root = Path.Combine(_folder, "clear");
+        var data = Path.Combine(root, "Database");
+        Test.Check("clear: no folder yet", null, Thrown(() => LocalData.Clear(data)));
+        Directory.CreateDirectory(data);
+
+        var marks = new MarkStore(Path.Combine(data, LocalData.Marks));
+        var settings = Path.Combine(root, "settings.json");
+        void Fill()
+        {
+            marks.Update(m => m.WithVerified(Chats[0].Id, Import));
+            new DeletedCopyStore(Path.Combine(data, LocalData.Copies)).Save(Chats);
+            new SnapshotStore(Path.Combine(data, LocalData.Chats)).Save(new Snapshot(new ImportedExport(Chats, 0, ["a.json"], []), Import));
+            foreach (var name in new[] { "deleted-chats.db.damaged2", "sessions.db.new", "sessions.db-journal", "sessions.dbx", "notes.txt" })
+            {
+                File.WriteAllText(Path.Combine(data, name), "text");
+            }
+
+            new BulkDeleteSettings(7).Save(settings);
+        }
+
+        string Left() => string.Join(",", Directory.GetFiles(data).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+
+        Fill();
+        using (DeletionLog.TryOpen(Path.Combine(data, LocalData.Log)))
+        {
+            var before = Left();
+            Test.Check("clear: refused during a run", nameof(IOException), Thrown(() => LocalData.Clear(data)));
+            Test.Check("clear: nothing is gone after that", before, Left());
+        }
+
+        LocalData.Clear(data);
+        Test.Check("clear: only other files are left", "notes.txt,sessions.dbx", Left());
+        Test.Check("clear: the settings stay", 7, BulkDeleteSettings.Load(settings).MaximumPerRun);
+        Test.Check("clear: no marks", 0, marks.Load().Imports.Count);
+
+        // The same export again, as if nothing was ever deleted.
+        Test.Check("clear: a deleted chat is an ordinary one after a new import", "1,2,3",
+            Titles(new ChatList(Chats, Import, TimeZoneInfo.Utc, marks.Load(), []).Review(Chats).Candidates));
     }
 
     private static IReadOnlyList<DeletionResult> Go(FakeSite site, IDeletionRecords records, CancellationToken stop = default) =>
@@ -399,6 +463,9 @@ internal static class BulkDeleteChecks
 
         public int LeavesAfterPrepare { get; set; }
 
+        /// <summary>How often a deleted chat is still shown.</summary>
+        public (int Chat, int Times) StaysFor { get; set; }
+
         public bool IgnoresCancel { get; init; }
 
         public Action<int, string> Before { get; init; } = (_, _) => { };
@@ -415,9 +482,22 @@ internal static class BulkDeleteChecks
         {
             _chat = Number(address.AbsoluteUri);
             Opened.Add(_chat);
-            var isGone = Deleted.Contains(_chat);
-            Address = isGone ? SiteUrls.Home.AbsoluteUri : Shows.Chat == _chat ? Shows.Address : address.AbsoluteUri;
-            return await StepAsync(isGone ? "reopen" : "open", isGone ? SiteAnswer.ChatUnavailable : SiteAnswer.Ok, cancel);
+            Address = Shows.Chat == _chat ? Shows.Address : address.AbsoluteUri;
+            return await StepAsync("open", SiteAnswer.Ok, cancel);
+        }
+
+        public async Task<SiteAnswer> CheckDeletedAsync(Uri address, CancellationToken cancel)
+        {
+            _chat = Number(address.AbsoluteUri);
+            Opened.Add(_chat);
+            if (StaysFor.Chat == _chat && StaysFor.Times > 0)
+            {
+                StaysFor = (_chat, StaysFor.Times - 1);
+                return await StepAsync("reopen", SiteAnswer.Ok, cancel);
+            }
+
+            Address = SiteUrls.Home.AbsoluteUri;
+            return await StepAsync("reopen", SiteAnswer.ChatUnavailable, cancel);
         }
 
         public async Task<ProjectSign> FindProjectAsync(CancellationToken cancel)

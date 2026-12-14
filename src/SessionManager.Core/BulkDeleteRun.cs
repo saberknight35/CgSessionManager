@@ -58,6 +58,12 @@ public interface IDeletionSite
 
     /// <summary>Deletes the chat, and waits until the site has finished.</summary>
     Task<SiteAnswer> ConfirmAsync(CancellationToken cancel);
+
+    /// <summary>
+    /// Loads the address of a chat that was just deleted, and clicks nothing. <see cref="SiteAnswer.Ok"/> means that the site
+    /// still opens the chat, also after some seconds: it can show the title of a deleted chat for a while.
+    /// </summary>
+    Task<SiteAnswer> CheckDeletedAsync(Uri address, CancellationToken cancel);
 }
 
 /// <summary>What the app writes down on this computer during a run. Every method may throw if it cannot.</summary>
@@ -98,18 +104,24 @@ public enum DeletionOutcome
 public sealed record DeletionResult(Conversation Chat, DeletionOutcome Outcome, string Reason, bool StopsRun);
 
 /// <param name="Number">1 for the first chat.</param>
-public sealed record DeletionProgress(int Number, int Total, Conversation Chat);
+/// <param name="IsPause">The app waits before it starts with this chat.</param>
+public sealed record DeletionProgress(int Number, int Total, Conversation Chat, bool IsPause = false);
 
 /// <param name="StepLimit">How long one step on the site may take.</param>
-/// <param name="Pause">The time between two chats.</param>
-public sealed record BulkDeleteTiming(TimeSpan StepLimit, TimeSpan Pause)
+/// <param name="Pause">The time between two chats (D38).</param>
+/// <param name="CheckPause">The time before the app looks again whether a chat is gone.</param>
+public sealed record BulkDeleteTiming(TimeSpan StepLimit, TimeSpan Pause, TimeSpan CheckPause)
 {
-    public static BulkDeleteTiming Default { get; } = new(TimeSpan.FromSeconds(20), TimeSpan.FromSeconds(3));
+    /// <summary>How often the app looks whether a chat is gone before the result is unclear.</summary>
+    public const int Checks = 4;
+
+    public static BulkDeleteTiming For(BulkDeleteSettings settings) =>
+        new(TimeSpan.FromSeconds(20), TimeSpan.FromSeconds(settings.PauseSeconds), TimeSpan.FromSeconds(5));
 }
 
 /// <summary>
-/// Deletes chats one by one through the official site (Docs/BULK_DELETE_SPEC.md). Nothing is tried twice, and the first
-/// thing that is not as expected stops the run.
+/// Deletes chats one by one through the official site (Docs/BULK_DELETE_SPEC.md). Nothing is clicked twice, and the first
+/// thing that is not as expected stops the run. Only looking whether a deleted chat is gone is repeated.
 /// </summary>
 public sealed class BulkDeleteRun(IDeletionSite site, IDeletionRecords records, BulkDeleteTiming timing)
 {
@@ -138,6 +150,7 @@ public sealed class BulkDeleteRun(IDeletionSite site, IDeletionRecords records, 
         {
             if (ended is null && results.Count > 0)
             {
+                progress?.Report(new DeletionProgress(results.Count + 1, chats.Count, chat, IsPause: true));
                 await PauseAsync(stop);
             }
 
@@ -191,13 +204,22 @@ public sealed class BulkDeleteRun(IDeletionSite site, IDeletionRecords records, 
                 return Unclear(Problem(answer, "confirming the deletion"));
             }
 
-            answer = await StepAsync(c => site.OpenChatAsync(SiteUrls.ForChat(chat.Id)!, c), CancellationToken.None);
+            answer = await StepAsync(CheckAsync, CancellationToken.None);
+            for (var check = 2; answer == SiteAnswer.Ok && check <= BulkDeleteTiming.Checks; check++)
+            {
+                // The site can need a while before a deleted chat is gone everywhere.
+                await Task.Delay(timing.CheckPause);
+                answer = await StepAsync(CheckAsync, CancellationToken.None);
+            }
+
             return answer switch
             {
                 SiteAnswer.ChatUnavailable => Result(DeletionOutcome.Deleted, ""),
                 SiteAnswer.Ok => Unclear("The site still opens this chat."),
                 _ => Unclear(Problem(answer, "checking the deletion"))
             };
+
+            Task<SiteAnswer> CheckAsync(CancellationToken cancel) => site.CheckDeletedAsync(SiteUrls.ForChat(chat.Id)!, cancel);
         }
 
         DeletionResult Unclear(string problem) =>
@@ -331,7 +353,7 @@ public sealed class BulkDeleteRun(IDeletionSite site, IDeletionRecords records, 
         SiteAnswer.ControlAmbiguous => $"The site may have changed: more than one button matched while {step}.",
         SiteAnswer.SignedOut => "Nobody is signed in on the site.",
         SiteAnswer.HumanCheck => "The site asks to check that you are a person.",
-        SiteAnswer.TooManyRequests => "The site says that there were too many requests. Wait before you try again.",
+        SiteAnswer.TooManyRequests => "ChatGPT has temporarily limited how many chats can be opened. Wait before you try again.",
         SiteAnswer.UnfamiliarLanguage => "The site is in a language that this app does not know.",
         SiteAnswer.Offline => "The site could not be reached.",
         SiteAnswer.ViewerStopped => "The viewer stopped.",

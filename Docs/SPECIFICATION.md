@@ -1,6 +1,6 @@
 # Technical specification
 
-This is the original v0.2 specification. [DECISIONS.md](DECISIONS.md) overrides it where they differ. The statuses in section 2 are from 2026-12-14; [BACKLOG.md](BACKLOG.md) has the current ones. "Built" means that the code is written and the smoke test passes. The backlog says what still needs testing by hand.
+This is the original v0.2 specification. [DECISIONS.md](DECISIONS.md) overrides it where they differ, and so does [BULK_DELETE_SPEC.md](BULK_DELETE_SPEC.md) for bulk delete: sections 3, 4 and 7 rule out scripts and automated deletion, and that file is the one exception. The statuses in section 2 are from 2026-12-14; [BACKLOG.md](BACKLOG.md) has the current ones. "Built" means that the code is written and the smoke test passes. The backlog says what still needs testing by hand.
 
 ## 1. Objective and scope
 Build a personal Windows app with searchable inventory of ChatGPT conversations, prioritizing old standalone chats for manual cleanup. Preserve manager state when viewing a conversation. No account credentials in application code. Browser viewer is live in the sense that it opens the actual site; inventory is an explicitly dated export snapshot, not live account metadata.
@@ -17,9 +17,9 @@ Build a personal Windows app with searchable inventory of ChatGPT conversations,
 | F07 | Dedicated tab, duplicate tab focus, floating window, external browser | Built |
 | F08 | User sign-in on official site; shared persistent profile | Built; the sign-in survives a restart |
 | F09 | SQLite cache, atomic replacement | Built |
-| F10 | Review deletion candidates; no mutation | Built; not to be trusted until some "No project" chats are checked on the site |
+| F10 | Review deletion candidates; no mutation except by F12 | Built; not to be trusted until some "No project" chats are checked on the site |
 | F11 | Live inventory, project enumeration/verification | Blocked: no documented supported personal-history API identified |
-| F12 | Bulk account delete/archive/move | Not planned; also requires a supported interface |
+| F12 | Bulk account delete/archive/move | Delete is being tested, see [BULK_DELETE_SPEC.md](BULK_DELETE_SPEC.md); archive and move are not planned |
 | F13 | Dock/drag/detach tabs, per-tab close buttons, MVVM | Backlog; separate window and active-tab close available now |
 | F14 | Executable distribution, structured audit logging | Backlog |
 

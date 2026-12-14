@@ -11,7 +11,7 @@
             <TextBlock Margin="0,12,0,0" FontSize="14" TextWrapping="Wrap"
                        Text="Request your export first, because it can take up to 7 days to arrive. You can use ChatGPT here while you wait. When you have the ZIP file, import it to see your chats." />
             <TextBlock Margin="0,12,0,20" FontSize="14" TextWrapping="Wrap"
-                       Text="This app never deletes or changes anything in your account. Imported chats are saved on this computer without encryption." />
+                       Text="Importing changes nothing in your account. Imported chats are saved on this computer without encryption." />
             <StackPanel Orientation="Horizontal">
                 <Button Content="Request export" FontSize="14" Click="OnRequestExport" />
                 <Button x:Name="WelcomeImport" Content="Import export" FontSize="14" Click="OnImport" />

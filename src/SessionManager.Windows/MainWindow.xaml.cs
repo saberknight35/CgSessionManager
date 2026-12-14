@@ -1,3 +1,5 @@
+using System.ComponentModel;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -13,10 +15,14 @@ public partial class MainWindow : Window
     private TabItem? _reviewTab;
     private ReviewPage? _review;
 
+    /// <summary>The run of bulk delete that is going on, or null. Nothing else can be done in this window meanwhile.</summary>
+    private BulkDeletePage? _run;
+    private bool _closeAfterRun;
+
     public MainWindow()
     {
         InitializeComponent();
-        HomePage.CanImportChanged += value => ImportButton.IsEnabled = value;
+        HomePage.CanImportChanged += value => ImportButton.IsEnabled = ClearDataButton.IsEnabled = value;
         HomePage.SelectedChatChanged += UpdateAddressButtons;
         HomePage.OpenSiteRequested += OpenSite;
         HomePage.RequestExportRequested += RequestExport;
@@ -33,6 +39,7 @@ public partial class MainWindow : Window
         {
             await HomePage.LoadAsync();
             ShowImportAge();
+            await ShowUnclearDeletionsAsync();
         };
         // The app can stay open for days.
         Activated += (_, _) => ShowImportAge();
@@ -70,6 +77,32 @@ public partial class MainWindow : Window
     {
         Tabs.SelectedItem = HomeTab;
         _ = HomePage.ImportAsync();
+    }
+
+    /// <summary>Asks first, because the copies of deleted chats cannot be made again (D39).</summary>
+    private async void OnClearData(object sender, RoutedEventArgs e)
+    {
+        if (MessageBox.Show(this, "Remove everything that this app has saved about your chats from this computer?\n\n"
+                + "This removes the imported chats, the red marks, the copies of deleted chats and the log of bulk delete. It "
+                + "cannot be undone. A deleted chat can then only be read again by importing an export that still contains it, and "
+                + "it will not be marked as deleted.\n\n"
+                + "Nothing changes in your ChatGPT account. Your sign-in and your settings stay.",
+                "Clear saved data", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
+        {
+            return;
+        }
+
+        // These show the old chats. Tabs with the site stay open.
+        CloseReview();
+        foreach (var tab in _pages.Where(p => p.Value.Content is BulkDeletePage).Select(p => p.Key).ToList())
+        {
+            CloseTab(tab);
+        }
+
+        Tabs.SelectedItem = HomeTab;
+        await HomePage.ClearAsync();
+        ShowImportAge();
+        UpdateAddressButtons();
     }
 
     private void OnOpenSite(object sender, RoutedEventArgs e) => OpenSite();
@@ -130,6 +163,10 @@ public partial class MainWindow : Window
             ImportAge.Text = Labels.ImportAge(importedAt, DateTimeOffset.Now, TimeZoneInfo.Local);
             ImportAge.Visibility = Visibility.Visible;
         }
+        else
+        {
+            ImportAge.Visibility = Visibility.Collapsed;
+        }
     }
 
     private void ShowReview(ChatList list, IReadOnlyList<Conversation> chats)
@@ -139,8 +176,150 @@ public partial class MainWindow : Window
         _review.SelectedChatChanged += UpdateAddressButtons;
         _review.OpenChatRequested += OpenChat;
         _review.MarkRequested += chat => _ = HomePage.MarkAsync(chat);
+        _review.DeleteRequested += (chosen, settings) => _ = DeleteAsync(chosen, settings);
         _reviewTab = AddTab("Deletion review", new TabPage(_review, null, null));
     }
+
+    private static string LogPath => Path.Combine(AppFolder.Database, LocalData.Log);
+
+    /// <summary>Tells about deletions that were not checked, because the app stopped in the middle of a run.</summary>
+    private async Task ShowUnclearDeletionsAsync()
+    {
+        if (!File.Exists(LogPath))
+        {
+            return;
+        }
+
+        try
+        {
+            // Without the log, another window of the app is deleting now.
+            using var log = DeletionLog.TryOpen(LogPath);
+            if (log is not null)
+            {
+                await ShowUnclearDeletionsAsync(log);
+            }
+        }
+        catch (Exception ex)
+        {
+            Warn($"The log of deleted chats cannot be read. {ex.Message}");
+        }
+    }
+
+    /// <returns>Whether there were any.</returns>
+    private async Task<bool> ShowUnclearDeletionsAsync(DeletionLog log)
+    {
+        var unclear = await HomePage.RecoverAsync(log);
+        if (unclear.Count == 0)
+        {
+            return false;
+        }
+
+        Warn("The app stopped while it was deleting a chat, before it could check the result. Check on the site whether it is "
+            + "deleted. If it is, select it in the list and choose \"I deleted this\".\n\n"
+            + string.Join("\n", unclear.Select(e => e.Title)));
+        return true;
+    }
+
+    /// <summary>Asks for confirmation, and then deletes the chats one by one on the site (T13).</summary>
+    private async Task DeleteAsync(IReadOnlyList<Conversation> chats, BulkDeleteSettings settings)
+    {
+        if (_run is not null || chats.Count == 0 || HomePage.ImportedAt is not { } importedAt)
+        {
+            return;
+        }
+
+        // The import would replace the list that the chats are from.
+        if (!ImportButton.IsEnabled)
+        {
+            Warn("Wait until the import is done.");
+            return;
+        }
+
+        BulkDeletePage? page = null;
+        try
+        {
+            using var log = DeletionLog.TryOpen(LogPath);
+            if (log is null)
+            {
+                Warn("Another window of this app is deleting chats. Wait until it is done.");
+                return;
+            }
+
+            if (await ShowUnclearDeletionsAsync(log)
+                || new ConfirmDeleteWindow(chats, importedAt) { Owner = this }.ShowDialog() != true)
+            {
+                return;
+            }
+
+            _run = page = new BulkDeletePage();
+            var tab = AddTab("Deleting chats", new TabPage(page, null, null));
+            SetLocked(true);
+            try
+            {
+                await page.RunAsync(chats, settings, HomePage.RecordsFor(log));
+                SetTitle(tab, "Deletion result");
+            }
+            catch
+            {
+                CloseTab(tab);
+                throw;
+            }
+        }
+        catch (Exception ex)
+        {
+            Warn($"The run has ended. {ex.Message}");
+        }
+        finally
+        {
+            if (page is not null)
+            {
+                page.Dispose();
+                _run = null;
+                SetLocked(false);
+                await HomePage.ReloadMarksAsync();
+                if (_closeAfterRun)
+                {
+                    Close();
+                }
+            }
+        }
+    }
+
+    // Also keeps the tab of the run in front, because the site can stand still while it is hidden.
+    private void SetLocked(bool locked)
+    {
+        Toolbar.IsEnabled = Tabs.IsEnabled = !locked;
+        CommandManager.InvalidateRequerySuggested();
+    }
+
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        base.OnClosing(e);
+        if (_run is null)
+        {
+            return;
+        }
+
+        // The window closes by itself when the run has written down its last result.
+        e.Cancel = true;
+        if (!_closeAfterRun && MessageBox.Show(this, "The app is deleting chats. Stop and close the app?", Title,
+                MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes)
+        {
+            if (_run is { } run)
+            {
+                _closeAfterRun = true;
+                run.Stop();
+            }
+            else
+            {
+                // The run ended while the question was open.
+                _ = Dispatcher.BeginInvoke(Close);
+            }
+        }
+    }
+
+    private static void Warn(string text) =>
+        MessageBox.Show(text, "ChatGPT Session Manager", MessageBoxButton.OK, MessageBoxImage.Warning);
 
     private void CloseReview()
     {
@@ -171,7 +350,7 @@ public partial class MainWindow : Window
     private void UpdateAddressButtons() =>
         NewWindowButton.IsEnabled = BrowserButton.IsEnabled = ActiveAddress is not null;
 
-    private void OnCanCloseTab(object sender, CanExecuteRoutedEventArgs e) => e.CanExecute = ActivePage is not null;
+    private void OnCanCloseTab(object sender, CanExecuteRoutedEventArgs e) => e.CanExecute = ActivePage is not null && _run is null;
 
     private void OnCloseTab(object sender, ExecutedRoutedEventArgs e)
     {
