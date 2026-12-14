@@ -6,6 +6,8 @@ namespace SessionManager.Smoke;
 /// <summary>Odd and damaged records. The export format is unofficial, so none of these may crash the import.</summary>
 internal static class ParserChecks
 {
+    private const string Uuid = "00000000-0000-4000-8000-000000000001";
+
     private const string Branch = """
         "current_node":"2","mapping":{
           "0":{"message":null,"parent":null},
@@ -19,6 +21,7 @@ internal static class ParserChecks
         BranchChecks();
         MessageChecks();
         FieldChecks();
+        RepeatedFieldChecks();
         FileChecks();
     }
 
@@ -93,13 +96,15 @@ internal static class ParserChecks
         Broken("message without a role", "{\"role\":\"user\"}", "null", 1);
         Broken("unfamiliar role", "\"role\":\"user\"", "\"role\":\"other\"", 1);
         Broken("message that does not name its parent", ",\"parent\":\"1\"", "", 1);
-        Broken("undecodable parent", "\"parent\":\"1\"", "\"parent\":\"\ud800\"", 1);
+        Broken("undecodable parent", "\"parent\":\"1\"", "\"parent\":\"\\ud800\"", 1);
 
         Test.Check("branch: latest date is not on the last message", DateTimeOffset.FromUnixTimeSeconds(300),
             One(Changed(":100,", ":300,")).LastMessage);
         Test.Check("branch: one undated message", null, One(Changed(":100,", ":null,")).LastMessage);
+        Test.Check("branch: undecodable field in a message", DateTimeOffset.FromUnixTimeSeconds(200),
+            One(Changed("{\"role\":\"user\"}", "{\"role\":\"user\"},\"\\ud800\":1")).LastMessage);
         Test.Check("branch: undecodable node off the branch", DateTimeOffset.FromUnixTimeSeconds(200),
-            One(Changed("\"0\":{", "\"\ud800\":{},\"0\":{")).LastMessage);
+            One(Changed("\"0\":{", "\"\\ud800\":{},\"0\":{")).LastMessage);
 
         // A blank reply is not shown, but its date still counts.
         var blank = One(Changed("\"Hello\"", "\"\""));
@@ -168,6 +173,80 @@ internal static class ParserChecks
             One(""" "create_time":1.5 """).Created);
     }
 
+    /// <summary>A field that occurs twice is ambiguous, so what it says must become unknown in either order.</summary>
+    private static void RepeatedFieldChecks()
+    {
+        const string safe = """ "conversation_template_id":null,"is_archived":false, """ + Branch;
+
+        void Excluded(string name, ExclusionReason reason, string fields)
+        {
+            var review = DeletionReview.Of([Parse($"[{{\"id\":\"{Uuid}\",{fields}}}]").Conversations.Single()]);
+            Test.Check($"repeated: {name}, not a candidate", 0, review.Candidates.Count);
+            Test.Check($"repeated: {name}, reasons", reason.ToString(),
+                string.Join(",", review.Excluded.SelectMany(e => e.Reasons)));
+        }
+
+        // Without this, the checks below could pass for another reason.
+        Test.Check("repeated: nothing repeated is a candidate", 1,
+            DeletionReview.Of([Parse($"[{{\"id\":\"{Uuid}\",{safe}}}]").Conversations.Single()]).Candidates.Count);
+
+        Excluded("project, then none", ExclusionReason.UnknownMembership, """ "conversation_template_id":"g-p-1", """ + safe);
+        Excluded("none, then project", ExclusionReason.UnknownMembership, safe + """ ,"conversation_template_id":"g-p-1" """);
+        Excluded("project ID, then none", ExclusionReason.UnknownMembership,
+            """ "project_id":"p1","project_id":null, """ + safe);
+        Excluded("memory", ExclusionReason.UnknownMembership,
+            safe + """ ,"memory_scope":"project_enabled","memory_scope":"global_enabled" """);
+        Excluded("another project field", ExclusionReason.UnknownMembership,
+            safe + """ ,"project":"p1","project":null """);
+        Excluded("archived, then not", ExclusionReason.UnknownArchived, """ "is_archived":true, """ + safe);
+        Excluded("not archived, then archived", ExclusionReason.UnknownArchived, safe + """ ,"is_archived":true """);
+        Excluded("current message", ExclusionReason.UnknownDate, """ "current_node":"1", """ + safe);
+        Excluded("messages", ExclusionReason.UnknownDate, """ "mapping":{}, """ + safe);
+
+        void Undated(string name, string oldText, string newText) =>
+            Excluded(name, ExclusionReason.UnknownDate,
+                safe.Replace(Branch, Changed(oldText, newText), StringComparison.Ordinal));
+
+        Undated("date of a message", "\"create_time\":100", "\"create_time\":900,\"create_time\":100");
+        Undated("parent", "\"parent\":\"1\"", "\"parent\":\"0\",\"parent\":\"1\"");
+        Undated("message in the chat", "\"1\":{", "\"1\":{\"message\":null},\"1\":{");
+        Undated("damaged message in the chat", "\"1\":{", "\"1\":7,\"1\":{");
+
+        // Each of these decides whether the message at 900 counts, so neither date may be shown as known.
+        void Doubtful(string name, string message) =>
+            Excluded(name, ExclusionReason.UnknownDate, $$"""
+                "conversation_template_id":null,"is_archived":false,"current_node":"1","mapping":{
+                  "0":{"message":{"author":{"role":"user"},"create_time":100,"content":{"parts":["Hi"]} },"parent":null},
+                  "1":{"message":{"create_time":900,{{message}} },"parent":"0"} }
+                """);
+
+        const string tool = """ "author":{"role":"tool"}, """;
+        const string assistant = """ "author":{"role":"assistant"}, """;
+        const string picture = """ {"content_type":"image_asset_pointer"} """;
+        Doubtful("content of a picture", tool + $$""" "content":{"parts":[{{picture}}]},"content":{"parts":[{{picture}}]} """);
+        Doubtful("parts of a picture", tool + $$""" "content":{"parts":[{{picture}}],"parts":[{{picture}}]} """);
+        Doubtful("type of a picture",
+            tool + """ "content":{"parts":[{"content_type":"text","content_type":"image_asset_pointer"}]} """);
+        Doubtful("type of a single picture",
+            tool + """ "content":{"content_type":"text","content_type":"image_asset_pointer"} """);
+        Doubtful("recipient", assistant + """ "recipient":"python","recipient":"all","content":{"parts":["x"]} """);
+        Doubtful("hidden flag", assistant + """
+            "content":{"parts":["x"]},"metadata":{"is_visually_hidden_from_conversation":true,
+            "is_visually_hidden_from_conversation":false}
+            """);
+        Doubtful("metadata", assistant + """
+            "content":{"parts":["x"]},"metadata":{"is_visually_hidden_from_conversation":true},"metadata":{}
+            """);
+        Doubtful("role", """ "author":{"role":"tool","role":"assistant"},"content":{"parts":["x"]} """);
+
+        Test.Check("repeated: a project marker elsewhere still counts", Membership.InferredProject,
+            One(""" "gizmo_id":null,"gizmo_id":null,"project_id":"p1" """).Membership);
+        Test.Check("repeated: chat ID", 1, Parse("""[{"id":"a","id":"b"}]""").Skipped);
+        Test.Check("repeated: conversation ID next to another ID", 1,
+            Parse("""[{"id":"a","conversation_id":"b","conversation_id":"c"}]""").Skipped);
+        Test.Check("repeated: title", null, One(""" "title":"a","title":"b" """).Title);
+    }
+
     private static void FileChecks()
     {
         byte[] damaged = [.. """[{"id":"a","title":"x"""u8, 0xFF, .. "\"}]"u8];
@@ -180,6 +259,8 @@ internal static class ParserChecks
             """);
         Test.Check("file: readable records", "a,b", string.Join(",", mixed.Conversations.Select(c => c.Id)));
         Test.Check("file: skipped records", 8, mixed.Skipped);
+        Test.Check("file: undecodable field name, which may be about a project", 1,
+            Parse("""[{"id":"a","conversation_template_id":null,"\ud800":1}]""").Skipped);
         Test.Check("file: empty list", 0, Parse("[]").Conversations.Count);
 
         void Refused(string name, string json)

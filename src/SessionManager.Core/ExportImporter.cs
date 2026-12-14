@@ -9,7 +9,7 @@ namespace SessionManager.Core;
 /// <param name="Files">Names of the conversation files that were read, so the result can say so (D15).</param>
 /// <param name="MissingParts">
 /// Gaps in the part numbers, such as "1" or "3-7". If there are any, warn that the list is incomplete (D17).
-/// A missing last part cannot be noticed.
+/// A missing last part, or a missing part 0, cannot be noticed.
 /// </param>
 public sealed record ImportedExport(
     IReadOnlyList<Conversation> Conversations,

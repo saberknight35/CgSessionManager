@@ -16,6 +16,8 @@ public static partial class ExportParser
     private const double EarliestUnixSecond = -62135596800; // 0001-01-01T00:00:00Z
     private const double LatestUnixSecond = 253402300799; // 9999-12-31T23:59:59Z
 
+    private static readonly JsonElement Ambiguous = JsonElement.Parse("[]");
+
     /// <exception cref="InvalidDataException">The file is not valid JSON, or is not a list of conversations.</exception>
     public static ParsedExport Parse(Stream json)
     {
@@ -58,8 +60,9 @@ public static partial class ExportParser
     {
         try
         {
+            // With two different IDs, the link could open another chat.
             var id = Id(Get(record, "conversation_id")) ?? Id(Get(record, "id"));
-            if (id is null)
+            if (id is null || Repeats(record, "conversation_id"))
             {
                 return null;
             }
@@ -91,7 +94,7 @@ public static partial class ExportParser
         }
         catch (InvalidOperationException)
         {
-            // A field name cannot be decoded, so the fields of this record cannot be looked up.
+            // A field name cannot be decoded, so it may say something about a project.
             return null;
         }
     }
@@ -145,12 +148,12 @@ public static partial class ExportParser
         var nodes = new Dictionary<string, JsonElement>();
         if (Get(record, "mapping") is { ValueKind: JsonValueKind.Object } mapping)
         {
-            foreach (var node in mapping.EnumerateObject().Where(n => n.Value.ValueKind == JsonValueKind.Object))
+            foreach (var node in mapping.EnumerateObject())
             {
                 // A node whose name cannot be decoded only matters if the walk needs it, and is then missing.
-                if (Name(node) is { } name)
+                if (Name(node) is { } name && !nodes.TryAdd(name, node.Value))
                 {
-                    nodes[name] = node.Value;
+                    nodes[name] = Ambiguous;
                 }
             }
         }
@@ -161,8 +164,9 @@ public static partial class ExportParser
         var next = Get(record, "current_node");
         do
         {
-            // A missing node or a cycle ends the walk early.
-            if (Id(next) is not { } id || !nodes.TryGetValue(id, out var node) || !visited.Add(id))
+            // A missing or unusable node or a cycle ends the walk early.
+            if (Id(next) is not { } id || !nodes.TryGetValue(id, out var node) || node.ValueKind != JsonValueKind.Object
+                || !visited.Add(id))
             {
                 complete = false;
                 break;
@@ -186,9 +190,9 @@ public static partial class ExportParser
     }
 
     /// <summary>
-    /// Returns false if the message is damaged or its role is unfamiliar. The result is null for anything the user would
-    /// not see as a message: empty nodes, system and tool events, and hidden messages. A blank message is returned
-    /// without text, because its date still shows when the chat was last used.
+    /// Returns false if the message is damaged or ambiguous, or its role is unfamiliar. The result is null for anything
+    /// the user would not see as a message: empty nodes, system and tool events, and hidden messages. A blank message is
+    /// returned without text, because its date still shows when the chat was last used.
     /// </summary>
     private static bool TryReadMessage(JsonElement message, out Message? result)
     {
@@ -203,13 +207,27 @@ public static partial class ExportParser
             return false;
         }
 
-        if (role is "system" or "developer"
-            || Get(Get(message, "metadata"), "is_visually_hidden_from_conversation").ValueKind == JsonValueKind.True)
+        if (role is "system" or "developer")
         {
             return true;
         }
 
-        var parts = Parts(Get(message, "content"));
+        // These decide whether the user sees the message. If one occurs twice, its date may or may not count.
+        const string hidden = "is_visually_hidden_from_conversation";
+        var metadata = Get(message, "metadata");
+        var content = Get(message, "content");
+        var parts = Parts(content);
+        if (Repeats(message, "metadata", "recipient", "content") || Repeats(metadata, hidden)
+            || Repeats(content, "parts", "content_type") || parts.Exists(p => Repeats(p, "content_type")))
+        {
+            return false;
+        }
+
+        if (Get(metadata, hidden).ValueKind == JsonValueKind.True)
+        {
+            return true;
+        }
+
         switch (role)
         {
             case "tool":
@@ -261,8 +279,57 @@ public static partial class ExportParser
         };
     }
 
+    /// <summary>
+    /// The value of a field, or nothing if it is not there. A field that occurs twice is ambiguous, so it gives a value
+    /// that is of the wrong type for every field. Where a wrong type is harmless, check <see cref="Repeats"/> too.
+    /// </summary>
     private static JsonElement Get(JsonElement element, string name) =>
-        element.ValueKind == JsonValueKind.Object && element.TryGetProperty(name, out var value) ? value : default;
+        Count(element, name, out var value) > 1 ? Ambiguous : value;
+
+    private static bool Repeats(JsonElement element, params ReadOnlySpan<string> names)
+    {
+        foreach (var name in names)
+        {
+            if (Count(element, name, out _) > 1)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static int Count(JsonElement element, string name, out JsonElement last)
+    {
+        last = default;
+        var count = 0;
+        if (element.ValueKind == JsonValueKind.Object)
+        {
+            foreach (var property in element.EnumerateObject())
+            {
+                if (IsNamed(property, name))
+                {
+                    last = property.Value;
+                    count++;
+                }
+            }
+        }
+
+        return count;
+    }
+
+    private static bool IsNamed(JsonProperty property, string name)
+    {
+        try
+        {
+            return property.NameEquals(name);
+        }
+        catch (InvalidOperationException)
+        {
+            // A name that cannot be decoded is not one that the app looks for.
+            return false;
+        }
+    }
 
     private static bool IsEmpty(JsonElement element) =>
         element.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined;

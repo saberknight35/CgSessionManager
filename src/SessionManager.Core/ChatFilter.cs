@@ -1,3 +1,5 @@
+using System.Text;
+
 namespace SessionManager.Core;
 
 /// <summary>Chats with an unknown archived status are in the first two, never in the last (D3, D18).</summary>
@@ -31,22 +33,38 @@ public sealed record ChatFilter
     /// <param name="zone">The time zone that decides on which day a message was sent. The app uses the one of Windows.</param>
     public List<Conversation> Apply(IEnumerable<Conversation> chats, TimeZoneInfo zone)
     {
-        var shown = chats.Where(c => Matches(c, zone)).OrderBy(c => c.LastMessage is null);
+        var title = Searchable(Title).Trim();
+        var shown = chats.Where(c => Matches(c, title, zone)).OrderBy(c => c.LastMessage is null);
         return [.. NewestFirst ? shown.ThenByDescending(c => c.LastMessage) : shown.ThenBy(c => c.LastMessage)];
     }
 
-    private bool Matches(Conversation chat, TimeZoneInfo zone)
+    private bool Matches(Conversation chat, string title, TimeZoneInfo zone) =>
+        (title.Length == 0
+            || (chat.Title is { } full && Searchable(full).Contains(title, StringComparison.OrdinalIgnoreCase)))
+        && (Membership is null || chat.Membership == Membership)
+        && Archived switch
+        {
+            ArchivedFilter.HideArchived => chat.Archived != true,
+            ArchivedFilter.OnlyArchived => chat.Archived == true,
+            _ => true
+        }
+        && (LastMessageBefore is null || chat.LastMessage is not { } last || Day(last, zone) < LastMessageBefore);
+
+    /// <summary>
+    /// The same form for text that looks the same: an accented letter can be one character or two, and there are several
+    /// kinds of space.
+    /// </summary>
+    private static string Searchable(string text)
     {
-        var title = Title.Trim();
-        return (title.Length == 0 || chat.Title?.Contains(title, StringComparison.OrdinalIgnoreCase) == true)
-            && (Membership is null || chat.Membership == Membership)
-            && Archived switch
-            {
-                ArchivedFilter.HideArchived => chat.Archived != true,
-                ArchivedFilter.OnlyArchived => chat.Archived == true,
-                _ => true
-            }
-            && (LastMessageBefore is null || chat.LastMessage is not { } last || Day(last, zone) < LastMessageBefore);
+        try
+        {
+            return text.Normalize(NormalizationForm.FormKC);
+        }
+        catch (ArgumentException)
+        {
+            // The text has characters that are not valid. It can still be compared as it is.
+            return text;
+        }
     }
 
     private static DateOnly Day(DateTimeOffset time, TimeZoneInfo zone) =>

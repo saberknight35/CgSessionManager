@@ -53,6 +53,20 @@ internal static class FilterChecks
         Shows("title in any letter case", all with { Title = " Nasi " }, "Resep NASI goreng, nasi uduk");
         Shows("blank title", all with { Title = "  " }, "Resep NASI goreng, nasi uduk, Mie, -");
         Shows("title not found", all with { Title = "nasi*" }, "");
+
+        // Escaped, because the two forms of a letter and the kinds of space look the same here.
+        void Finds(string name, string title, string search, bool expected = true) =>
+            Test.Check($"search: {name}", expected,
+                new ChatFilter { Title = search }.Apply([Chat(title)], TimeZoneInfo.Utc).Count == 1);
+
+        Finds("accent as two characters in the title", "Cafe\u0301 list", "CAF\u00c9");
+        Finds("accent as two characters in the search", "Caf\u00e9 list", "cafe\u0301");
+        Finds("no accent in the search", "Cafe\u0301 list", "cafe", expected: false);
+        Finds("no-break space in the title", "Trip\u00a0plan", "trip plan");
+        Finds("narrow space in the title", "Trip\u202fplan", "trip plan");
+        Finds("no-break space in the search", "Trip plan", "\u00a0trip\u00a0plan");
+        Finds("characters that are not valid", "Trip \ud800", "trip");
+        Finds("characters that are not valid in the search", "Trip \ud800", "\ud800");
     }
 
     private static void Dates()
